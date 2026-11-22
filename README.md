@@ -135,3 +135,7 @@ dotnet run --project OpenControlCenter.Tests\OpenControlCenter.Tests.csproj -c R
 - [FFeng123 (`InsydeKeyboardLight`)](https://github.com/FFeng123/InsydeKeyboardLight), AcpiBridge and WMI reference
 - [DeviceIoControl (`CppKeyboardColour`)](https://github.com/DeviceIoControl/CppKeyboardColour), RGB HID driver reference
 - [TUXEDO Computers (`tuxedo-keyboard`)](https://github.com/tuxedocomputers/tuxedo-keyboard), Linux keyboard lighting driver
+
+## License
+
+Licensed under the [MIT License](LICENSE). Third-party binary components (`AcpiBridge\` signed driver package and `InsydeDCHU.dll`) remain subject to their respective vendor terms.
