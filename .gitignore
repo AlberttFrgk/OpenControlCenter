@@ -1,0 +1,45 @@
+# Local and scratch folders
+.clean/
+anti-slop/
+.scannerwork/
+
+# .NET and WinUI 3 build outputs
+[Bb]in/
+[Oo]bj/
+out/
+publish/
+AppPackages/
+BundleArtifacts/
+*.appx
+*.appxbundle
+*.msix
+*.msixbundle
+*.appxupload
+*.pdb
+*.nupkg
+*.snupkg
+
+# Test and coverage outputs
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Visual Studio, VS Code, and Rider user files
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# OS and temporary files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+*.tmp
+*.bak

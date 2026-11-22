@@ -1,0 +1,195 @@
+<Page
+    x:Class="OpenControlCenter.App.Views.SystemPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:h="using:OpenControlCenter.App.Helpers">
+
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Padding="{StaticResource PagePadding}"
+            Spacing="{StaticResource SectionSpacing}">
+
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="{x:Bind Loc.ToolsTitle, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.ToolsSubtitle, Mode=OneWay}" />
+            </StackPanel>
+
+            <InfoBar
+                IsOpen="{x:Bind ViewModel.ShowActionFeedback, Mode=TwoWay}"
+                Message="{x:Bind ViewModel.ActionFeedbackText, Mode=OneWay}"
+                Severity="Informational"
+                Visibility="{x:Bind h:Ui.Vis(ViewModel.ShowActionFeedback), Mode=OneWay}" />
+
+            <!--  Section 1: Display & GPU MUX  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.ToolsDisplay, Mode=OneWay}" />
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsRefreshDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsRefreshRate, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE7F4;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CurrentRefreshRateText, Mode=OneWay}" />
+                        </Border>
+                        <ComboBox
+                            AutomationProperties.Name="{x:Bind Loc.ToolsRefreshRate, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.RefreshRateSupported, Mode=OneWay}"
+                            ItemsSource="{x:Bind ViewModel.AvailableRefreshRates, Mode=OneWay}"
+                            SelectedIndex="{x:Bind ViewModel.SelectedRefreshRateIndex, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsGpuMuxDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsGpuMuxTitle, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.GpuMuxSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE7F1;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuMuxBadgeText, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.GpuMuxSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.GpuMuxDiscreteOnly, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!--  Section 2: Keyboard & Input Locks  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.ToolsLocksHeader, Mode=OneWay}" TextWrapping="Wrap" />
+                    <Button
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Command="{x:Bind ViewModel.ResetKeyboardLocksCommand}"
+                        Content="{x:Bind Loc.ToolsResetKeyboardBtn, Mode=OneWay}" />
+                </Grid>
+
+                <controls:SettingsCard Description="{x:Bind Loc.ToolsTouchpadDesc, Mode=OneWay}" Header="{x:Bind Loc.ToolsTouchpad, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE962;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch IsOn="{x:Bind ViewModel.TouchpadEnabled, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Description="{x:Bind Loc.ToolsWinLockDesc, Mode=OneWay}" Header="{x:Bind Loc.ToolsWinLock, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE72E;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch IsOn="{x:Bind ViewModel.WinKeyLocked, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsSwapWinFnDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsSwapWinFn, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.SwapWinFnSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8AB;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.SwapWinFnSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.SwapWinFnSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.SwapWinFn, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Description="{x:Bind Loc.ToolsFnLockDesc, Mode=OneWay}" Header="{x:Bind Loc.ToolsFnLock, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE765;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch IsOn="{x:Bind ViewModel.FnLocked, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Header="{x:Bind Loc.ToolsCapsLock, Mode=OneWay}">
+                    <ToggleSwitch AutomationProperties.Name="{x:Bind Loc.ToolsCapsLock, Mode=OneWay}" IsOn="{x:Bind ViewModel.CapsLockOn, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Header="{x:Bind Loc.ToolsNumLock, Mode=OneWay}">
+                    <ToggleSwitch AutomationProperties.Name="{x:Bind Loc.ToolsNumLock, Mode=OneWay}" IsOn="{x:Bind ViewModel.NumLockOn, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Header="{x:Bind Loc.ToolsScrollLock, Mode=OneWay}">
+                    <ToggleSwitch AutomationProperties.Name="{x:Bind Loc.ToolsScrollLock, Mode=OneWay}" IsOn="{x:Bind ViewModel.ScrollLockOn, Mode=TwoWay}" />
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!--  Section 5: System Devices, Network & USB  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.ToolsPlatformHeader, Mode=OneWay}" />
+
+                <controls:SettingsCard Description="{x:Bind Loc.ToolsWebcamDesc, Mode=OneWay}" Header="{x:Bind Loc.ToolsWebcam, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE714;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch IsOn="{x:Bind ViewModel.CameraEnabled, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Description="{x:Bind Loc.ToolsMicDesc, Mode=OneWay}" Header="{x:Bind Loc.ToolsMic, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE720;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch IsOn="{x:Bind ViewModel.MicEnabled, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Description="{x:Bind Loc.ToolsAirplaneDesc, Mode=OneWay}" Header="{x:Bind Loc.ToolsAirplane, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE709;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch IsOn="{x:Bind ViewModel.AirplaneModeEnabled, Mode=TwoWay}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsWolDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsWol, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.WakeOnLanSupported, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.WakeOnLanSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.WakeOnLanSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.WakeOnLanEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsEthLedDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsEthLed, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.EthernetLedSupported, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.EthernetLedSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.EthernetLedSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.EthernetLedEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsUsbResetDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsUsbReset, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.UsbResetSupported, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.UsbResetSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <Button
+                            Command="{x:Bind ViewModel.ResetUsbHubCommand}"
+                            Content="{x:Bind Loc.ToolsUsbResetBtn, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.UsbResetSupported, Mode=OneWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

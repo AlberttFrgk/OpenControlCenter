@@ -1,0 +1,251 @@
+<Page
+    x:Class="OpenControlCenter.App.Views.FansPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:cc="using:OpenControlCenter.App.Controls"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:h="using:OpenControlCenter.App.Helpers">
+
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Padding="{StaticResource PagePadding}"
+            Spacing="{StaticResource SectionSpacing}">
+
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="{x:Bind Loc.FanTitle, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.FanSubtitle, Mode=OneWay}" />
+            </StackPanel>
+
+            <!--  5-Mode Cooling Control Strip (Unsupported modes kept visible & disabled)  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon VerticalAlignment="Center" FontSize="20" Glyph="&#xE9CA;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock FontWeight="SemiBold" Text="{x:Bind Loc.DashboardCooling, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.ModeDescription, Mode=OneWay}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                        <controls:Segmented
+                            x:Name="ModeSegmented"
+                            HorizontalAlignment="Left"
+                            SelectedIndex="{x:Bind ViewModel.SelectedModeIndex, Mode=OneWay}">
+                            <controls:SegmentedItem
+                                Padding="10,4"
+                                Content="{x:Bind Loc.FanAuto, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsAutoSupported, Mode=OneWay}" />
+                            <controls:SegmentedItem
+                                Padding="10,4"
+                                Content="{x:Bind Loc.FanMax, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsMaxSupported, Mode=OneWay}" />
+                            <controls:SegmentedItem
+                                Padding="10,4"
+                                Content="{x:Bind Loc.FanAntiDust, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsAntiDustSupported, Mode=OneWay}" />
+                            <controls:SegmentedItem
+                                Padding="10,4"
+                                Content="{x:Bind Loc.FanMaxQ, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsMaxQSupported, Mode=OneWay}" />
+                            <controls:SegmentedItem
+                                Padding="10,4"
+                                Content="{x:Bind Loc.FanCustom, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsCustomSupported, Mode=OneWay}" />
+                        </controls:Segmented>
+                    </StackPanel>
+                </Border>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.FanOffsetDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.FanOffsetTitle, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE9E9;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.OffsetSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <Slider
+                            Width="180"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Bind Loc.FanOffsetTitle, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.OffsetSupported, Mode=OneWay}"
+                            Maximum="100"
+                            Minimum="0"
+                            StepFrequency="5"
+                            Value="{x:Bind ViewModel.FanOffset, Mode=TwoWay}" />
+                        <TextBlock
+                            Width="44"
+                            VerticalAlignment="Center"
+                            FontWeight="SemiBold"
+                            Text="{x:Bind ViewModel.OffsetText, Mode=OneWay}"
+                            TextAlignment="Right" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!--  Live Per-Fan Rotor & Temperature Cards  -->
+            <cc:TileGrid MaxColumns="3" MinColumnWidth="200" Spacing="{StaticResource TileGridSpacing}">
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <cc:FanRotor Width="84" Height="84" VerticalAlignment="Center" Boost="{x:Bind ViewModel.CpuDuty, Mode=OneWay}" Rpm="{x:Bind ViewModel.CpuFanRpm, Mode=OneWay}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.FanCpu, Mode=OneWay}" />
+                            <TextBlock
+                                Foreground="{x:Bind h:Ui.TempBrush(ViewModel.CpuTemp), Mode=OneWay}"
+                                Style="{StaticResource BigNumberStyle}"
+                                Text="{x:Bind ViewModel.CpuTempText, Mode=OneWay}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CpuFanRpmText, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CpuDutyText, Mode=OneWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Viewbox Grid.Column="2" Width="66" Height="66" VerticalAlignment="Center">
+                            <Path h:Ui.PathData="{x:Bind ViewModel.CpuLogoData, Mode=OneWay}" Fill="{x:Bind ViewModel.CpuLogoBrush, Mode=OneWay}" Stretch="Uniform" />
+                        </Viewbox>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <cc:FanRotor Width="84" Height="84" VerticalAlignment="Center" Boost="{x:Bind ViewModel.GpuDuty, Mode=OneWay}" Rpm="{x:Bind ViewModel.GpuFanRpm, Mode=OneWay}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.FanGpu, Mode=OneWay}" />
+                            <TextBlock
+                                Foreground="{x:Bind h:Ui.TempBrush(ViewModel.GpuTemp), Mode=OneWay}"
+                                Style="{StaticResource BigNumberStyle}"
+                                Text="{x:Bind ViewModel.GpuTempText, Mode=OneWay}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuFanRpmText, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuDutyText, Mode=OneWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Viewbox Grid.Column="2" Width="66" Height="66" VerticalAlignment="Center">
+                            <Path h:Ui.PathData="{x:Bind ViewModel.GpuLogoData, Mode=OneWay}" Fill="{x:Bind ViewModel.GpuLogoBrush, Mode=OneWay}" Stretch="Uniform" />
+                        </Viewbox>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.HasThirdFan, Mode=OneWay}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <cc:FanRotor Width="84" Height="84" VerticalAlignment="Center" Boost="{x:Bind ViewModel.Gpu2Duty, Mode=OneWay}" Rpm="{x:Bind ViewModel.Gpu2FanRpm, Mode=OneWay}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.FanGpu2, Mode=OneWay}" />
+                            <TextBlock
+                                Foreground="{x:Bind h:Ui.TempBrush(ViewModel.Gpu2Temp), Mode=OneWay}"
+                                Style="{StaticResource BigNumberStyle}"
+                                Text="{x:Bind ViewModel.Gpu2TempText, Mode=OneWay}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.Gpu2FanRpmText, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.Gpu2DutyText, Mode=OneWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Viewbox Grid.Column="2" Width="66" Height="66" VerticalAlignment="Center">
+                            <Path h:Ui.PathData="{x:Bind ViewModel.GpuLogoData, Mode=OneWay}" Fill="{x:Bind ViewModel.GpuLogoBrush, Mode=OneWay}" Stretch="Uniform" />
+                        </Viewbox>
+                    </Grid>
+                </Border>
+            </cc:TileGrid>
+
+            <!--  Interactive 4-Point Custom Fan Curves (30°C - 100°C)  -->
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.FanCurveHeader, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CurveStatusText, Mode=OneWay}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border
+                            Style="{StaticResource StatusBadgeBorderStyle}"
+                            Visibility="{x:Bind h:Ui.NotVis(ViewModel.IsCustomSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <Button
+                            Command="{x:Bind ViewModel.ResetCurvesCommand}"
+                            Content="{x:Bind Loc.FanResetDefaults, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.IsCustomSupported, Mode=OneWay}" />
+                        <Button
+                            Command="{x:Bind ViewModel.ApplyCurvesCommand}"
+                            Content="{x:Bind Loc.FanApplyCurve, Mode=OneWay}"
+                            IsEnabled="{x:Bind ViewModel.IsCustomSupported, Mode=OneWay}"
+                            Style="{StaticResource AccentButtonStyle}" />
+                    </StackPanel>
+                </Grid>
+
+                <cc:TileGrid MaxColumns="2" MinColumnWidth="310" Spacing="{StaticResource TileGridSpacing}">
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid RowSpacing="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="240" />
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <TextBlock VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.FanCpuCurve, Mode=OneWay}" />
+                                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CpuTempText, Mode=OneWay}" />
+                            </Grid>
+                            <cc:FanCurveEditor
+                                x:Name="CpuCurveEditor"
+                                Grid.Row="1"
+                                AutomationProperties.Name="{x:Bind Loc.FanCpuCurve, Mode=OneWay}"
+                                Curve="{x:Bind ViewModel.CpuCurve, Mode=OneWay}"
+                                CurveBrush="{x:Bind ViewModel.CpuLogoBrush, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsCustomSupported, Mode=OneWay}"
+                                LivePercent="{x:Bind ViewModel.CpuDuty, Mode=OneWay}"
+                                LiveTemperature="{x:Bind ViewModel.CpuTemp, Mode=OneWay}"
+                                UseFahrenheit="{x:Bind ViewModel.UseFahrenheit, Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid RowSpacing="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="240" />
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <TextBlock VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.FanGpuCurve, Mode=OneWay}" />
+                                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuTempText, Mode=OneWay}" />
+                            </Grid>
+                            <cc:FanCurveEditor
+                                x:Name="GpuCurveEditor"
+                                Grid.Row="1"
+                                AutomationProperties.Name="{x:Bind Loc.FanGpuCurve, Mode=OneWay}"
+                                Curve="{x:Bind ViewModel.GpuCurve, Mode=OneWay}"
+                                CurveBrush="{x:Bind ViewModel.GpuLogoBrush, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsCustomSupported, Mode=OneWay}"
+                                LivePercent="{x:Bind ViewModel.GpuDuty, Mode=OneWay}"
+                                LiveTemperature="{x:Bind ViewModel.GpuTemp, Mode=OneWay}"
+                                UseFahrenheit="{x:Bind ViewModel.UseFahrenheit, Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+                </cc:TileGrid>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

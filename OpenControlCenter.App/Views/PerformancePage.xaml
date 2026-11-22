@@ -1,0 +1,194 @@
+<Page
+    x:Class="OpenControlCenter.App.Views.PerformancePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:h="using:OpenControlCenter.App.Helpers">
+
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Padding="{StaticResource PagePadding}"
+            Spacing="{StaticResource SectionSpacing}">
+
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="{x:Bind Loc.PerfTitle, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.PerfSubtitle, Mode=OneWay}" />
+            </StackPanel>
+
+            <!--  Power & Performance Profile  -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon VerticalAlignment="Center" FontSize="20" Glyph="&#xEC49;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="{x:Bind Loc.TrayPerfProfile, Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind PowerView.PerformanceDetailText, Mode=OneWay}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <controls:Segmented HorizontalAlignment="Left" SelectedIndex="{x:Bind PowerView.SelectedPerformanceIndex, Mode=TwoWay}">
+                        <controls:SegmentedItem Content="{x:Bind Loc.PerfQuiet, Mode=OneWay}" />
+                        <controls:SegmentedItem Content="{x:Bind Loc.PerfPowerSaver, Mode=OneWay}" />
+                        <controls:SegmentedItem Content="{x:Bind Loc.PerfEntertainment, Mode=OneWay}" />
+                        <controls:SegmentedItem Content="{x:Bind Loc.PerfPerformance, Mode=OneWay}" />
+                    </controls:Segmented>
+                </StackPanel>
+            </Border>
+
+            <!--  Hardware Energy Policies  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.PerfEnergyHeader, Mode=OneWay}" />
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.PerfDeepSleepDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.PerfDeepSleep, Mode=OneWay}"
+                    IsEnabled="{x:Bind PowerView.EnergyStarSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE708;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(PowerView.EnergyStarSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch
+                            MinWidth="0"
+                            AutomationProperties.Name="{x:Bind Loc.PerfDeepSleep, Mode=OneWay}"
+                            IsEnabled="{x:Bind PowerView.EnergyStarSupported, Mode=OneWay}"
+                            IsOn="{x:Bind PowerView.EnergyStarEnabled, Mode=TwoWay}"
+                            OffContent=""
+                            OnContent="" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.PerfPcieAspmDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.PerfPcieAspm, Mode=OneWay}"
+                    IsEnabled="{x:Bind PowerView.DynamicTuningSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE950;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(PowerView.DynamicTuningSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch
+                            MinWidth="0"
+                            AutomationProperties.Name="{x:Bind Loc.PerfPcieAspm, Mode=OneWay}"
+                            IsEnabled="{x:Bind PowerView.DynamicTuningSupported, Mode=OneWay}"
+                            IsOn="{x:Bind PowerView.DynamicTuningEnabled, Mode=TwoWay}"
+                            OffContent=""
+                            OnContent="" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!--  Performance & Overclocking  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.ToolsPerfOcHeader, Mode=OneWay}" />
+
+                <controls:SettingsCard
+                    Description="{x:Bind SystemView.CpuModel, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsCpuPowerTitle, Mode=OneWay}"
+                    IsEnabled="{x:Bind SystemView.CpuPowerSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE950;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind SystemView.CpuPowerBadgeText, Mode=OneWay}" />
+                        </Border>
+                        <Slider
+                            Width="160"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Bind Loc.ToolsCpuPowerTitle, Mode=OneWay}"
+                            IsEnabled="{x:Bind SystemView.CpuPowerSupported, Mode=OneWay}"
+                            Maximum="25"
+                            Minimum="0"
+                            StepFrequency="5"
+                            Value="{x:Bind SystemView.CpuPowerOffset, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind SystemView.GpuModel, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsGpuPowerTitle, Mode=OneWay}"
+                    IsEnabled="{x:Bind SystemView.NvidiaPresent, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE9F5;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind SystemView.GpuTgpBadgeText, Mode=OneWay}" />
+                        </Border>
+                        <Slider
+                            Width="160"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Bind Loc.ToolsGpuPowerTitle, Mode=OneWay}"
+                            IsEnabled="{x:Bind SystemView.NvidiaPresent, Mode=OneWay}"
+                            Maximum="25"
+                            Minimum="0"
+                            StepFrequency="5"
+                            Value="{x:Bind SystemView.GpuTgpOffset, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsCpuMultiplierOcDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsCpuMultiplierOc, Mode=OneWay}"
+                    IsEnabled="{x:Bind SystemView.CpuOcSupported, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(SystemView.CpuOcSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch
+                            MinWidth="0"
+                            IsEnabled="{x:Bind SystemView.CpuOcSupported, Mode=OneWay}"
+                            IsOn="{x:Bind SystemView.CpuOcEnabled, Mode=TwoWay}"
+                            OffContent=""
+                            OnContent="" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsAllModeGpuOcDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsAllModeGpuOc, Mode=OneWay}"
+                    IsEnabled="{x:Bind SystemView.GpuOcAllModesSupported, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(SystemView.GpuOcAllModesSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch
+                            MinWidth="0"
+                            IsEnabled="{x:Bind SystemView.GpuOcAllModesSupported, Mode=OneWay}"
+                            IsOn="{x:Bind SystemView.GpuOcAllModesEnabled, Mode=TwoWay}"
+                            OffContent=""
+                            OnContent="" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.ToolsXmpDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.ToolsXmp, Mode=OneWay}"
+                    IsEnabled="{x:Bind SystemView.XmpSupported, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(SystemView.XmpSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch
+                            MinWidth="0"
+                            IsEnabled="{x:Bind SystemView.XmpSupported, Mode=OneWay}"
+                            IsOn="{x:Bind SystemView.XmpEnabled, Mode=TwoWay}"
+                            OffContent=""
+                            OnContent="" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

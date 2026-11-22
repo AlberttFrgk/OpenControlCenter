@@ -1,0 +1,340 @@
+<Page
+    x:Class="OpenControlCenter.App.Views.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:cc="using:OpenControlCenter.App.Controls"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:h="using:OpenControlCenter.App.Helpers">
+
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Padding="{StaticResource PagePadding}"
+            Spacing="{StaticResource SectionSpacing}">
+
+            <TextBlock Style="{StaticResource PageTitleStyle}" Text="{x:Bind Loc.DashboardTitle, Mode=OneWay}" />
+
+            <!--  CPU & GPU Thermal History Tiles  -->
+            <cc:TileGrid MaxColumns="2" MinColumnWidth="310" Spacing="{StaticResource TileGridSpacing}">
+                <Border Style="{StaticResource CardStyle}" Padding="16,12">
+                    <Grid RowSpacing="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="76" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid ColumnSpacing="12" VerticalAlignment="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Top">
+                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.DashboardCpuTemp, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CpuModel, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Foreground="{x:Bind h:Ui.TempBrush(ViewModel.CpuTemp), Mode=OneWay}"
+                                    Style="{StaticResource BigNumberStyle}"
+                                    Text="{x:Bind ViewModel.CpuTempText, Mode=OneWay}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource CaptionMutedStyle}"
+                                    Text="{x:Bind ViewModel.CpuDutyText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <cc:HistoryChart
+                            Grid.Row="1"
+                            Maximum="100"
+                            Minimum="25"
+                            Revision="{x:Bind ViewModel.HistoryRevision, Mode=OneWay}"
+                            Secondary="{x:Bind ViewModel.CpuDutyHistory}"
+                            Series="{x:Bind ViewModel.CpuTempHistory}" />
+                        <Grid Grid.Row="2">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.FanCpu, Mode=OneWay}" />
+                            <TextBlock HorizontalAlignment="Right" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CpuFanRpmText, Mode=OneWay}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Padding="16,12">
+                    <Grid RowSpacing="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="76" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid ColumnSpacing="12" VerticalAlignment="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Top">
+                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.DashboardGpuTemp, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuModel, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Foreground="{x:Bind h:Ui.TempBrush(ViewModel.GpuTemp), Mode=OneWay}"
+                                    Style="{StaticResource BigNumberStyle}"
+                                    Text="{x:Bind ViewModel.GpuTempText, Mode=OneWay}" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource CaptionMutedStyle}"
+                                    Text="{x:Bind ViewModel.GpuDutyText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <cc:HistoryChart
+                            Grid.Row="1"
+                            Maximum="100"
+                            Minimum="25"
+                            Revision="{x:Bind ViewModel.HistoryRevision, Mode=OneWay}"
+                            Secondary="{x:Bind ViewModel.GpuDutyHistory}"
+                            Series="{x:Bind ViewModel.GpuTempHistory}" />
+                        <Grid Grid.Row="2">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.FanGpu, Mode=OneWay}" />
+                            <TextBlock HorizontalAlignment="Right" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuFanRpmText, Mode=OneWay}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </cc:TileGrid>
+
+            <!--  Live Fan Rotors  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <Grid>
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.DashboardCooling, Mode=OneWay}" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource StatusBadgeBorderStyle}">
+                        <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.ActiveFanModeText, Mode=OneWay}" />
+                    </Border>
+                </Grid>
+
+                <cc:TileGrid MaxColumns="3" MinColumnWidth="200" Spacing="{StaticResource TileGridSpacing}">
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <cc:FanRotor Width="64" Height="64" Boost="{x:Bind ViewModel.CpuFanDuty, Mode=OneWay}" Rpm="{x:Bind ViewModel.CpuFanRpm, Mode=OneWay}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.FanCpu, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource TileValueStyle}">
+                                    <Run Text="{x:Bind ViewModel.CpuFanRpmText, Mode=OneWay}" />
+                                    <Run
+                                        CharacterSpacing="0"
+                                        FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+                                        FontSize="12"
+                                        FontWeight="Normal"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Loc.FanRpmUnit, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CpuDutyText, Mode=OneWay}" />
+                            </StackPanel>
+                            <Viewbox Grid.Column="2" Width="60" Height="60" VerticalAlignment="Center">
+                                <Path h:Ui.PathData="{x:Bind ViewModel.CpuLogoData, Mode=OneWay}" Fill="{x:Bind ViewModel.CpuLogoBrush, Mode=OneWay}" Stretch="Uniform" />
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <cc:FanRotor Width="64" Height="64" Boost="{x:Bind ViewModel.GpuFanDuty, Mode=OneWay}" Rpm="{x:Bind ViewModel.GpuFanRpm, Mode=OneWay}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.FanGpu, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource TileValueStyle}">
+                                    <Run Text="{x:Bind ViewModel.GpuFanRpmText, Mode=OneWay}" />
+                                    <Run
+                                        CharacterSpacing="0"
+                                        FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+                                        FontSize="12"
+                                        FontWeight="Normal"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Loc.FanRpmUnit, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuDutyText, Mode=OneWay}" />
+                            </StackPanel>
+                            <Viewbox Grid.Column="2" Width="60" Height="60" VerticalAlignment="Center">
+                                <Path h:Ui.PathData="{x:Bind ViewModel.GpuLogoData, Mode=OneWay}" Fill="{x:Bind ViewModel.GpuLogoBrush, Mode=OneWay}" Stretch="Uniform" />
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.HasThirdFan, Mode=OneWay}">
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <cc:FanRotor Width="64" Height="64" Boost="{x:Bind ViewModel.Gpu2FanDuty, Mode=OneWay}" Rpm="{x:Bind ViewModel.Gpu2FanRpm, Mode=OneWay}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.FanGpu2, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource TileValueStyle}">
+                                    <Run Text="{x:Bind ViewModel.Gpu2FanRpmText, Mode=OneWay}" />
+                                    <Run
+                                        CharacterSpacing="0"
+                                        FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+                                        FontSize="12"
+                                        FontWeight="Normal"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Loc.FanRpmUnit, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <Viewbox Grid.Column="2" Width="60" Height="60" VerticalAlignment="Center">
+                                <Path h:Ui.PathData="{x:Bind ViewModel.GpuLogoData, Mode=OneWay}" Fill="{x:Bind ViewModel.GpuLogoBrush, Mode=OneWay}" Stretch="Uniform" />
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+                </cc:TileGrid>
+            </StackPanel>
+
+            <!--  Power & Performance Status + Power Source  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.DashboardPowerPerf, Mode=OneWay}" />
+
+                <controls:SettingsCard
+                    Description="{x:Bind ViewModel.PerformanceDetailText, Mode=OneWay}"
+                    Header="{x:Bind Loc.TrayPerfProfile, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xEC49;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                        <TextBlock FontWeight="SemiBold" Text="{x:Bind ViewModel.ActivePowerModeText, Mode=OneWay}" />
+                    </Border>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind ViewModel.PowerSourceText, Mode=OneWay}"
+                    Header="{x:Bind Loc.DashboardPowerSource, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE83F;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                        <TextBlock FontWeight="SemiBold" Text="{x:Bind ViewModel.BatteryPercentText, Mode=OneWay}" />
+                    </Border>
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!--  System Resources (CPU, RAM & Storage Drives)  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{x:Bind Loc.DashboardResources, Mode=OneWay}" />
+
+                <cc:TileGrid MaxColumns="2" MinColumnWidth="280" Spacing="{StaticResource TileGridSpacing}">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon VerticalAlignment="Center" FontSize="18" Glyph="&#xE950;" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Bind Loc.DashboardCpuUsage, Mode=OneWay}" />
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.CpuUsageText, Mode=OneWay}" />
+                            </Grid>
+                            <cc:UsageBar Maximum="100" Value="{x:Bind ViewModel.CpuUsagePercent, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon VerticalAlignment="Center" FontSize="18" Glyph="&#xE964;" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Bind Loc.DashboardRamUsage, Mode=OneWay}" />
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.RamUsageText, Mode=OneWay}" />
+                            </Grid>
+                            <cc:UsageBar Maximum="100" Value="{x:Bind ViewModel.RamUsagePercent, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Opacity="{x:Bind h:Ui.DisabledOpacity(ViewModel.IsIntegratedGpuDisabled), Mode=OneWay}"
+                        Style="{StaticResource CardStyle}"
+                        ToolTipService.ToolTip="{x:Bind h:Ui.TooltipOrNull(ViewModel.IntegratedGpuName), Mode=OneWay}"
+                        Visibility="{x:Bind h:Ui.Vis(ViewModel.HasIntegratedGpu), Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon VerticalAlignment="Center" FontSize="18" Glyph="&#xE7F4;" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Bind Loc.DashboardIntegratedGpu, Mode=OneWay}" />
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.IntegratedGpuUsageText, Mode=OneWay}" />
+                            </Grid>
+                            <cc:UsageBar Maximum="100" Value="{x:Bind ViewModel.IntegratedGpuUsagePercent, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Opacity="{x:Bind h:Ui.DisabledOpacity(ViewModel.IsDedicatedGpuDisabled), Mode=OneWay}"
+                        Style="{StaticResource CardStyle}"
+                        ToolTipService.ToolTip="{x:Bind h:Ui.TooltipOrNull(ViewModel.DedicatedGpuName), Mode=OneWay}"
+                        Visibility="{x:Bind h:Ui.Vis(ViewModel.HasDedicatedGpu), Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon VerticalAlignment="Center" FontSize="18" Glyph="&#xE7F1;" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Bind Loc.DashboardDedicatedGpu, Mode=OneWay}" />
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.DedicatedGpuUsageText, Mode=OneWay}" />
+                            </Grid>
+                            <cc:UsageBar Maximum="100" Value="{x:Bind ViewModel.DedicatedGpuUsagePercent, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                </cc:TileGrid>
+
+                <Border
+                    Margin="0,8,0,0"
+                    Style="{StaticResource CardStyle}"
+                    Visibility="{x:Bind ViewModel.HasStorageDrives, Mode=OneWay}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon VerticalAlignment="Center" FontSize="18" Glyph="&#xEDA2;" />
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Bind Loc.DashboardStorage, Mode=OneWay}" />
+                        </Grid>
+                        <ItemsRepeater x:Name="StorageDrivesRepeater" ItemsSource="{x:Bind ViewModel.StorageDrives}">
+                            <ItemsRepeater.Layout>
+                                <StackLayout Spacing="12" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StorageDriveItem" xmlns:vm="using:OpenControlCenter.App.ViewModels">
+                                    <StackPanel Spacing="6">
+                                        <Grid>
+                                            <TextBlock Text="{x:Bind DisplayName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock HorizontalAlignment="Right" Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind UsageText, Mode=OneWay}" />
+                                        </Grid>
+                                        <cc:UsageBar Maximum="100" Value="{x:Bind Percent, Mode=OneWay}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,526 @@
+<Page
+    x:Class="OpenControlCenter.App.Views.LightingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:cc="using:OpenControlCenter.App.Controls"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:h="using:OpenControlCenter.App.Helpers"
+    xmlns:vm="using:OpenControlCenter.App.ViewModels">
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="640" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="SwatchesHostPanel.Orientation" Value="Horizontal" />
+                        <Setter Target="SleepTimeoutPanel.Orientation" Value="Horizontal" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="SwatchesHostPanel.Orientation" Value="Vertical" />
+                        <Setter Target="SleepTimeoutPanel.Orientation" Value="Vertical" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer
+            x:Name="PageScroller"
+            HorizontalScrollBarVisibility="Disabled"
+            HorizontalScrollMode="Disabled"
+            VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            Padding="{StaticResource PagePadding}"
+            Spacing="{StaticResource SectionSpacing}">
+
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="{x:Bind Loc.KbTitle, Mode=OneWay}" />
+                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.KbSubtitle, Mode=OneWay}" />
+            </StackPanel>
+
+            <!--  Master Backlight Switch, Brightness Segmented, and Live Win2D Keyboard Preview  -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.KbBacklightHeader, Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.KbBrightnessTitle, Mode=OneWay}" />
+                        </StackPanel>
+                        <controls:Segmented
+                            x:Name="BrightnessSegmented"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            SelectedIndex="{x:Bind ViewModel.BrightnessIndex, Mode=OneWay}">
+                            <controls:SegmentedItem Content="{x:Bind Loc.KbOff, Mode=OneWay}" />
+                            <controls:SegmentedItem Content="25%" />
+                            <controls:SegmentedItem Content="50%" Visibility="{x:Bind ViewModel.Brightness5Steps, Mode=OneWay}" />
+                            <controls:SegmentedItem Content="75%" Visibility="{x:Bind ViewModel.Brightness5Steps, Mode=OneWay}" />
+                            <controls:SegmentedItem Content="100%" />
+                        </controls:Segmented>
+                    </Grid>
+
+                    <cc:KeyboardPreview
+                        Height="196"
+                        LayoutKey="{x:Bind ViewModel.ResolvedLayoutKey, Mode=OneWay}"
+                        Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
+                        Snapshot="{x:Bind ViewModel.PreviewSnapshot, Mode=OneWay}" />
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource CaptionMutedStyle}"
+                                Text="{x:Bind Loc.KbLayoutLabel, Mode=OneWay}" />
+                            <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.KeyboardTypeName, Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="1"
+                            MinWidth="300"
+                            ItemsSource="{x:Bind ViewModel.LayoutOptions, Mode=OneWay}"
+                            SelectedIndex="{x:Bind ViewModel.SelectedLayoutIndex, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!--  Sub-Navigation: Static Colors vs Hardware / Software Effects  -->
+            <StackPanel Spacing="8">
+                <controls:Segmented HorizontalAlignment="Left" SelectedIndex="{x:Bind ViewModel.LightingTabIndex, Mode=TwoWay}">
+                    <controls:SegmentedItem Content="{x:Bind Loc.KbModeStatic, Mode=OneWay}">
+                        <controls:SegmentedItem.Icon>
+                            <FontIcon Glyph="&#xE790;" />
+                        </controls:SegmentedItem.Icon>
+                    </controls:SegmentedItem>
+                    <controls:SegmentedItem Content="{x:Bind Loc.KbModeEffects, Mode=OneWay}">
+                        <controls:SegmentedItem.Icon>
+                            <FontIcon Glyph="&#xE945;" />
+                        </controls:SegmentedItem.Icon>
+                    </controls:SegmentedItem>
+                </controls:Segmented>
+
+                <!--  Tab 0: Static Zone Colors, Presets, ColorPicker Flyout, HEX / RGB  -->
+                <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.IsStaticTab, Mode=OneWay}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="12">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind ViewModel.ZoneModeTitle, Mode=OneWay}" />
+                            <Border
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource StatusBadgeBorderStyle}"
+                                Visibility="{x:Bind ViewModel.IsMonochrome, Mode=OneWay}">
+                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.KbSingleColorBadge, Mode=OneWay}" />
+                            </Border>
+                        </Grid>
+
+                        <InfoBar
+                            IsClosable="False"
+                            IsOpen="{x:Bind ViewModel.HasColorDisabledMessage, Mode=OneWay}"
+                            Message="{x:Bind ViewModel.ColorDisabledMessage, Mode=OneWay}"
+                            Severity="Informational"
+                            Visibility="{x:Bind h:Ui.Vis(ViewModel.HasColorDisabledMessage), Mode=OneWay}" />
+
+                        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.SupportsMultiZone, Mode=OneWay}">
+                            <controls:Segmented
+                                IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                SelectedIndex="{x:Bind ViewModel.SelectedZoneIndex, Mode=TwoWay}">
+                                <controls:SegmentedItem>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Border Width="10" Height="10" VerticalAlignment="Center" CornerRadius="5" Background="{x:Bind h:Ui.Brush(ViewModel.AllZoneColor), Mode=OneWay}" />
+                                        <TextBlock Text="{x:Bind Loc.KbZoneAll, Mode=OneWay}" />
+                                    </StackPanel>
+                                </controls:SegmentedItem>
+                                <controls:SegmentedItem>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Border Width="10" Height="10" VerticalAlignment="Center" CornerRadius="5" Background="{x:Bind h:Ui.Brush(ViewModel.LeftZoneColor), Mode=OneWay}" />
+                                        <TextBlock Text="{x:Bind Loc.KbZoneLeft, Mode=OneWay}" />
+                                    </StackPanel>
+                                </controls:SegmentedItem>
+                                <controls:SegmentedItem>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Border Width="10" Height="10" VerticalAlignment="Center" CornerRadius="5" Background="{x:Bind h:Ui.Brush(ViewModel.CenterZoneColor), Mode=OneWay}" />
+                                        <TextBlock Text="{x:Bind Loc.KbZoneCenter, Mode=OneWay}" />
+                                    </StackPanel>
+                                </controls:SegmentedItem>
+                                <controls:SegmentedItem>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Border Width="10" Height="10" VerticalAlignment="Center" CornerRadius="5" Background="{x:Bind h:Ui.Brush(ViewModel.RightZoneColor), Mode=OneWay}" />
+                                        <TextBlock Text="{x:Bind Loc.KbZoneRight, Mode=OneWay}" />
+                                    </StackPanel>
+                                </controls:SegmentedItem>
+                            </controls:Segmented>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.KbQuickPresets, Mode=OneWay}" />
+                            <StackPanel x:Name="SwatchesHostPanel" Orientation="Horizontal" Spacing="10">
+                                <VariableSizedWrapGrid ItemHeight="52" ItemWidth="52" Orientation="Horizontal">
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorRed, Mode=OneWay}"
+                                        Background="#FF0000"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#FF0000"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorRed, Mode=OneWay}" />
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorOrange, Mode=OneWay}"
+                                        Background="#FF8000"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#FF8000"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorOrange, Mode=OneWay}" />
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorYellow, Mode=OneWay}"
+                                        Background="#FFFF00"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#FFFF00"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorYellow, Mode=OneWay}" />
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorGreen, Mode=OneWay}"
+                                        Background="#00FF00"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#00FF00"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorGreen, Mode=OneWay}" />
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorCyan, Mode=OneWay}"
+                                        Background="#00FFFF"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#00FFFF"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorCyan, Mode=OneWay}" />
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorBlue, Mode=OneWay}"
+                                        Background="#0000FF"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#0000FF"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorBlue, Mode=OneWay}" />
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorPurple, Mode=OneWay}"
+                                        Background="#FF00FF"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#FF00FF"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorPurple, Mode=OneWay}" />
+                                    <Button
+                                        Margin="0,0,8,8"
+                                        AutomationProperties.Name="{x:Bind Loc.KbColorWhite, Mode=OneWay}"
+                                        Background="#FFFFFF"
+                                        Command="{x:Bind ViewModel.SelectPresetColorCommand}"
+                                        CommandParameter="#FFFFFF"
+                                        IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                        Style="{StaticResource ColorButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind Loc.KbColorWhite, Mode=OneWay}" />
+                                </VariableSizedWrapGrid>
+
+                                <Button
+                                    Margin="0,0,0,8"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border
+                                            Width="16"
+                                            Height="16"
+                                            VerticalAlignment="Center"
+                                            Background="{x:Bind h:Ui.Brush(ViewModel.PickerColor), Mode=OneWay}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4" />
+                                        <TextBlock VerticalAlignment="Center" Text="{x:Bind Loc.KbAnyColor, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <Flyout x:Name="PickerFlyout">
+                                            <ColorPicker
+                                                Color="{x:Bind ViewModel.PickerColor, Mode=OneWay}"
+                                                ColorChanged="OnColorPickerColorChanged"
+                                                IsAlphaEnabled="False"
+                                                IsColorChannelTextInputVisible="True"
+                                                IsHexInputVisible="True" />
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid x:Name="HexRgbGrid" ColumnSpacing="16" RowSpacing="10" SizeChanged="OnHexRgbGridSizeChanged">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                x:Name="HexBox"
+                                Width="130"
+                                HorizontalAlignment="Left"
+                                Header="{x:Bind Loc.KbChannelHex, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                KeyDown="HexBox_KeyDown"
+                                LostFocus="HexBox_LostFocus"
+                                MaxLength="7"
+                                Text="{x:Bind ViewModel.HexColorText, Mode=OneWay}" />
+                            <Grid
+                                x:Name="RgbSlidersGrid"
+                                Grid.Column="1"
+                                ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Slider
+                                    x:Name="RedSlider"
+                                    Grid.Column="0"
+                                    Header="{x:Bind Loc.KbChannelRed, Mode=OneWay}"
+                                    IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                    Maximum="255"
+                                    Minimum="0"
+                                    ValueChanged="RgbSlider_ValueChanged"
+                                    Value="{x:Bind ViewModel.RedValue, Mode=OneWay}" />
+                                <Slider
+                                    x:Name="GreenSlider"
+                                    Grid.Column="1"
+                                    Header="{x:Bind Loc.KbChannelGreen, Mode=OneWay}"
+                                    IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                    Maximum="255"
+                                    Minimum="0"
+                                    ValueChanged="RgbSlider_ValueChanged"
+                                    Value="{x:Bind ViewModel.GreenValue, Mode=OneWay}" />
+                                <Slider
+                                    x:Name="BlueSlider"
+                                    Grid.Column="2"
+                                    Header="{x:Bind Loc.KbChannelBlue, Mode=OneWay}"
+                                    IsEnabled="{x:Bind ViewModel.IsColorSelectionEnabled, Mode=OneWay}"
+                                    Maximum="255"
+                                    Minimum="0"
+                                    ValueChanged="RgbSlider_ValueChanged"
+                                    Value="{x:Bind ViewModel.BlueValue, Mode=OneWay}" />
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!--  Tab 1: Hardware & Software Lighting Effects  -->
+                <StackPanel Spacing="{StaticResource CardStackSpacing}" Visibility="{x:Bind ViewModel.IsEffectsTab, Mode=OneWay}">
+                    <controls:SettingsCard
+                        Description="{x:Bind Loc.KbAnimationsHeader, Mode=OneWay}"
+                        Header="{x:Bind Loc.KbAnimationsActive, Mode=OneWay}">
+                        <controls:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE768;" />
+                        </controls:SettingsCard.HeaderIcon>
+                        <ToggleSwitch IsOn="{x:Bind ViewModel.AnimationActive, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+
+                    <controls:SettingsCard
+                        Description="{x:Bind ViewModel.SoftwareAnimationsSubtitle, Mode=OneWay}"
+                        Header="{x:Bind Loc.KbSoftwareAnimations, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.SupportsBacklight, Mode=OneWay}">
+                        <controls:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE945;" />
+                        </controls:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border
+                                Background="{ThemeResource StatusBadgeWarnBgBrush}"
+                                BorderBrush="{ThemeResource StatusBadgeWarnBorderBrush}"
+                                Style="{StaticResource StatusBadgeBorderStyle}"
+                                Visibility="{x:Bind ViewModel.IsRunningOnBattery, Mode=OneWay}">
+                                <TextBlock FontSize="11" Text="{x:Bind Loc.KbDisabledOnBatteryBadge, Mode=OneWay}" />
+                            </Border>
+                            <ToggleSwitch
+                                MinWidth="0"
+                                IsEnabled="{x:Bind h:Ui.Not(ViewModel.IsRunningOnBattery), Mode=OneWay}"
+                                IsOn="{x:Bind ViewModel.SoftwareEffectsAllowed, Mode=TwoWay}"
+                                OffContent=""
+                                OnContent="" />
+                        </StackPanel>
+                    </controls:SettingsCard>
+
+                    <controls:SettingsCard Header="{x:Bind Loc.KbAnimationSpeed, Mode=OneWay}">
+                        <controls:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xEC49;" />
+                        </controls:SettingsCard.HeaderIcon>
+                        <controls:Segmented
+                            x:Name="SpeedSegmented"
+                            SelectedIndex="{x:Bind ViewModel.AnimationSpeedIndex, Mode=OneWay}">
+                            <controls:SegmentedItem Content="{x:Bind Loc.KbSpeedSlow, Mode=OneWay}" />
+                            <controls:SegmentedItem Content="{x:Bind Loc.KbSpeedNormal, Mode=OneWay}" />
+                            <controls:SegmentedItem Content="{x:Bind Loc.KbSpeedFast, Mode=OneWay}" />
+                        </controls:Segmented>
+                    </controls:SettingsCard>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.KbEffectList, Mode=OneWay}" />
+                            <TextBlock
+                                Style="{StaticResource CaptionMutedStyle}"
+                                Text="{x:Bind Loc.KbHardwareAnimationsUnsupported, Mode=OneWay}"
+                                Visibility="{x:Bind h:Ui.NotVis(ViewModel.SupportsHardwareEffects), Mode=OneWay}" />
+                            <TextBlock
+                                Style="{StaticResource CaptionMutedStyle}"
+                                Text="{x:Bind ViewModel.EmptyEffectsHint, Mode=OneWay}"
+                                Visibility="{x:Bind h:Ui.NotVis(ViewModel.HasEffects), Mode=OneWay}" />
+                            <ListView
+                                x:Name="EffectsList"
+                                MaxHeight="242"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                ItemsSource="{x:Bind ViewModel.Effects}"
+                                SelectedItem="{x:Bind ViewModel.SelectedEffect, Mode=OneWay}"
+                                SelectionMode="Single"
+                                Visibility="{x:Bind ViewModel.HasEffects, Mode=OneWay}">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:KeyboardEffectItem">
+                                        <Grid Padding="4,2" ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontWeight="SemiBold"
+                                                Text="{x:Bind Name}" />
+                                            <Border Grid.Column="1" Style="{StaticResource StatusBadgeBorderStyle}">
+                                                <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind TypeBadge}" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <!--  Chassis / Auxiliary Lighting & Keyboard Sleep Timer  -->
+            <StackPanel Spacing="{StaticResource CardStackSpacing}">
+                <controls:SettingsCard Header="{x:Bind Loc.KbLightBar, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.LightBarSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE781;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.LightBarSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.LightBarSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.LightBarEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Header="{x:Bind Loc.KbLogoLighting, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.LogoLedSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE734;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.LogoLedSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.LogoLedSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.LogoLedEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard Header="{x:Bind Loc.KbTouchpadLighting, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.TouchpadLedSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE962;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.TouchpadLedSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.TouchpadLedSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.TouchpadLedEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.KbBootEffectDesc, Mode=OneWay}"
+                    Header="{x:Bind Loc.KbBootEffect, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.BootEffectSupported, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE7E8;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Style="{StaticResource StatusBadgeBorderStyle}" Visibility="{x:Bind h:Ui.NotVis(ViewModel.BootEffectSupported), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.CommonNotSupported, Mode=OneWay}" />
+                        </Border>
+                        <ToggleSwitch IsEnabled="{x:Bind ViewModel.BootEffectSupported, Mode=OneWay}" IsOn="{x:Bind ViewModel.BootEffectEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    Description="{x:Bind Loc.KbSleepNeverNote, Mode=OneWay}"
+                    Header="{x:Bind Loc.KbSleepTimeout, Mode=OneWay}">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE916;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel x:Name="SleepTimeoutPanel" Orientation="Horizontal" Spacing="8">
+                        <NumberBox
+                            Width="86"
+                            Header="{x:Bind Loc.KbHours, Mode=OneWay}"
+                            Maximum="99"
+                            Minimum="0"
+                            SpinButtonPlacementMode="Compact"
+                            Value="{x:Bind ViewModel.SleepHours, Mode=TwoWay}" />
+                        <NumberBox
+                            Width="86"
+                            Header="{x:Bind Loc.KbMinutes, Mode=OneWay}"
+                            Maximum="59"
+                            Minimum="0"
+                            SpinButtonPlacementMode="Compact"
+                            Value="{x:Bind ViewModel.SleepMinutes, Mode=TwoWay}" />
+                        <NumberBox
+                            Width="86"
+                            Header="{x:Bind Loc.KbSeconds, Mode=OneWay}"
+                            Maximum="59"
+                            Minimum="0"
+                            SpinButtonPlacementMode="Compact"
+                            Value="{x:Bind ViewModel.SleepSeconds, Mode=TwoWay}" />
+                        <Button
+                            VerticalAlignment="Bottom"
+                            Command="{x:Bind ViewModel.ApplySleepTimeoutCommand}"
+                            Content="{x:Bind Loc.CommonConfirm, Mode=OneWay}"
+                            Style="{StaticResource AccentButtonStyle}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+            </StackPanel>
+        </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>
