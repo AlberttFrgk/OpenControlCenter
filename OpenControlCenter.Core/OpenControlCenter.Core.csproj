@@ -11,6 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>OpenControlCenter</RootNamespace>
     <AssemblyName>OpenControlCenter.Core</AssemblyName>
+    <Version>1.0.1</Version>
     <NoWarn>$(NoWarn);CA1416;SYSLIB0057;CS8981</NoWarn>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>

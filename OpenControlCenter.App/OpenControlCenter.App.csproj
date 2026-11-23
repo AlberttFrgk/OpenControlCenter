@@ -6,6 +6,7 @@
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <RootNamespace>OpenControlCenter.App</RootNamespace>
     <AssemblyName>ControlCenter</AssemblyName>
+    <Version>1.0.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\Assets\main_icon.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
