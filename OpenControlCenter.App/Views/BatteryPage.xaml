@@ -82,7 +82,7 @@
                             <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Loc.BatSubtitle, Mode=OneWay}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Grid>
-                    <controls:Segmented HorizontalAlignment="Left" SelectedIndex="{x:Bind ViewModel.BatteryModeIndex, Mode=TwoWay}">
+                    <controls:Segmented x:Name="ChargeModeSegmented" HorizontalAlignment="Left" SelectedIndex="{x:Bind ViewModel.BatteryModeIndex, Mode=OneWay}">
                         <controls:SegmentedItem Content="{x:Bind Loc.BatMax, Mode=OneWay}" />
                         <controls:SegmentedItem Content="{x:Bind Loc.BatHealth, Mode=OneWay}" />
                         <controls:SegmentedItem Content="{x:Bind Loc.BatCustom, Mode=OneWay}" />

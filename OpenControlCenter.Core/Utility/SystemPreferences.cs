@@ -449,6 +449,7 @@ namespace OpenControlCenter.Utility
                 FanInfo defaultCpu = Fan.GetDefaultFanInfo();
                 FanInfo defaultGpu = Fan.GetDefaultFanInfo();
                 Fan.SetCustomFanTable(defaultCpu, defaultGpu);
+                Fan.ClearSavedCustomCurves();
                 Fan.SetOffset(0);
                 Fan.SetMode(Fan.Mode.Auto);
 
@@ -528,13 +529,7 @@ namespace OpenControlCenter.Utility
             PowerMode.Mode savedPower = PowerMode.GetStatus();
             PowerMode.SetPowerMode(savedPower);
 
-            FanStatus fanStatus = Fan.GetStatus();
-            Fan.SetOffset((byte)Math.Max(0, Math.Min(100, fanStatus.Offset)));
-            if (fanStatus.Mode == Fan.Mode.Custom)
-            {
-                Fan.SetCustomFanTable(fanStatus.Fan_CPU, fanStatus.Fan_GPU1);
-            }
-            Fan.SetMode(fanStatus.Mode);
+            Fan.ApplySavedFanSettingsOnStartup();
         }
 
         private static void ApplySavedKeyboardSettings()

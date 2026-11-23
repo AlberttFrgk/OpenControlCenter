@@ -33,6 +33,7 @@ namespace OpenControlCenter.Controls
     {
         private const string AppRegistryKey = @"HKEY_CURRENT_USER\Software\OpenControlCenter";
         private static bool? _lastKnownSmartCharge;
+        private static long _lastHardwareResyncTicks;
 
         private static int GetDCHU_Data_Integer(int command, ref int data)
         {
@@ -111,44 +112,139 @@ namespace OpenControlCenter.Controls
             }
         }
 
+        internal static BatteryChargeStatus ResolveEffectiveChargeStatus(
+            int? savedModeRaw,
+            int? savedStartRaw,
+            int? savedStopRaw,
+            bool hwReadSucceeded,
+            int hwRawData,
+            out bool needsHardwareResync)
+        {
+            bool hwEnabled = false;
+            int hwStart = 90;
+            int hwStop = 100;
+            BatteryChargeMode hwMode = BatteryChargeMode.Maximum;
+
+            bool hasValidHw = hwReadSucceeded;
+            if (hasValidHw)
+            {
+                hwEnabled = (hwRawData & 0xFF) != 0;
+                hwStart = (hwRawData >> 8) & 0xFF;
+                hwStop = (hwRawData >> 16) & 0xFF;
+
+                if (hwStart <= 0 || hwStart > 99) hwStart = 90;
+                if (hwStop <= 0 || hwStop > 100) hwStop = 100;
+
+                if (!hwEnabled)
+                {
+                    hwMode = BatteryChargeMode.Maximum;
+                }
+                else if (hwStart == 70 && hwStop == 80)
+                {
+                    hwMode = BatteryChargeMode.Recommended;
+                }
+                else
+                {
+                    hwMode = BatteryChargeMode.Custom;
+                }
+            }
+
+            if (savedModeRaw.HasValue && Enum.IsDefined(typeof(BatteryChargeMode), savedModeRaw.Value))
+            {
+                var savedMode = (BatteryChargeMode)savedModeRaw.Value;
+                bool enabled;
+                int start;
+                int stop;
+
+                if (savedMode == BatteryChargeMode.Recommended)
+                {
+                    enabled = true;
+                    start = 70;
+                    stop = 80;
+                }
+                else if (savedMode == BatteryChargeMode.Custom)
+                {
+                    enabled = true;
+                    start = Math.Max(40, Math.Min(98, savedStartRaw ?? 70));
+                    stop = Math.Max(Math.Max(50, start + 1), Math.Min(100, savedStopRaw ?? 80));
+                }
+                else
+                {
+                    enabled = false;
+                    start = Math.Max(40, Math.Min(99, savedStartRaw ?? 90));
+                    stop = Math.Max(50, Math.Min(100, savedStopRaw ?? 100));
+                }
+
+                needsHardwareResync = !hasValidHw
+                    || hwEnabled != enabled
+                    || (enabled && (hwStart != start || hwStop != stop));
+
+                return new BatteryChargeStatus
+                {
+                    Enabled = enabled,
+                    StartThreshold = start,
+                    StopThreshold = stop,
+                    Mode = savedMode
+                };
+            }
+
+            needsHardwareResync = false;
+            if (hasValidHw)
+            {
+                return new BatteryChargeStatus
+                {
+                    Enabled = hwEnabled,
+                    StartThreshold = hwStart,
+                    StopThreshold = hwStop,
+                    Mode = hwMode
+                };
+            }
+
+            return new BatteryChargeStatus
+            {
+                Enabled = false,
+                StartThreshold = 90,
+                StopThreshold = 100,
+                Mode = BatteryChargeMode.Maximum
+            };
+        }
+
         public static BatteryChargeStatus GetStatus()
         {
             try
             {
+                int? savedMode = Microsoft.Win32.Registry.GetValue(AppRegistryKey, "BatteryMode", null) as int?;
+                int? savedStart = Microsoft.Win32.Registry.GetValue(AppRegistryKey, "BatteryStart", null) as int?;
+                int? savedStop = Microsoft.Win32.Registry.GetValue(AppRegistryKey, "BatteryStop", null) as int?;
+
                 int data = 0;
-                int ret = GetDCHU_Data_Integer(119, ref data);
-                if (ret == 0 || data > 0)
+                bool hwReadSucceeded = false;
+                try
                 {
-                    bool enabled = (data & 0xFF) != 0;
-                    int start = (data >> 8) & 0xFF;
-                    int stop = (data >> 16) & 0xFF;
-
-                    if (start <= 0 || start > 99) start = 90;
-                    if (stop <= 0 || stop > 100) stop = 100;
-
-                    BatteryChargeMode mode;
-                    if (!enabled)
-                    {
-                        mode = BatteryChargeMode.Maximum;
-                    }
-                    else if (start == 70 && stop == 80)
-                    {
-                        mode = BatteryChargeMode.Recommended;
-                    }
-                    else
-                    {
-                        mode = BatteryChargeMode.Custom;
-                    }
-
-                    _lastKnownSmartCharge = enabled;
-                    return new BatteryChargeStatus
-                    {
-                        Enabled = enabled,
-                        StartThreshold = start,
-                        StopThreshold = stop,
-                        Mode = mode
-                    };
+                    int ret = GetDCHU_Data_Integer(119, ref data);
+                    hwReadSucceeded = ret == 0 || data > 0;
                 }
+                catch (Exception ex)
+                {
+                    AppLogger.Log("BatteryControl.GetStatus.HardwareRead", ex);
+                }
+
+                BatteryChargeStatus status = ResolveEffectiveChargeStatus(
+                    savedMode,
+                    savedStart,
+                    savedStop,
+                    hwReadSucceeded,
+                    data,
+                    out bool needsHardwareResync);
+
+                if (needsHardwareResync && MonotonicClock.ElapsedMs(_lastHardwareResyncTicks) >= 5000.0)
+                {
+                    _lastHardwareResyncTicks = MonotonicClock.NowTicks();
+                    WriteChargeModeToHardware(status.Mode, status.StartThreshold, status.StopThreshold);
+                }
+
+                _lastKnownSmartCharge = status.Enabled;
+                return status;
             }
             catch (Exception ex)
             {
@@ -164,6 +260,22 @@ namespace OpenControlCenter.Controls
             };
         }
 
+        private static void WriteChargeModeToHardware(BatteryChargeMode mode, int start, int stop)
+        {
+            if (mode == BatteryChargeMode.Maximum)
+            {
+                // Disable FlexiCharger: command 118, arg 0x05000000
+                SetDCHU_Data(118, new byte[4] { 0, 0, 0, 5 }, 4);
+                return;
+            }
+
+            // Set thresholds: command 118, arg: 0x06000000 | (stop << 8) | start
+            SetDCHU_Data(118, new byte[4] { (byte)start, (byte)stop, 0, 6 }, 4);
+
+            // Enable FlexiCharger: command 118, arg 0x05000001
+            SetDCHU_Data(118, new byte[4] { 1, 0, 0, 5 }, 4);
+        }
+
         public static bool SetChargeMode(BatteryChargeMode mode, int customStart = 90, int customStop = 100)
         {
             try
@@ -171,8 +283,8 @@ namespace OpenControlCenter.Controls
                 if (mode == BatteryChargeMode.Maximum)
                 {
                     PersistBatterySettings(mode, customStart, customStop);
-                    // Disable FlexiCharger: command 118, arg 0x05000000
-                    SetDCHU_Data(118, new byte[4] { 0, 0, 0, 5 }, 4);
+                    _lastHardwareResyncTicks = MonotonicClock.NowTicks();
+                    WriteChargeModeToHardware(BatteryChargeMode.Maximum, 90, 100);
                     return true;
                 }
 
@@ -184,12 +296,8 @@ namespace OpenControlCenter.Controls
                 stop = Math.Max(50, Math.Min(100, stop));
 
                 PersistBatterySettings(mode, start, stop);
-
-                // Set thresholds: command 118, arg: 0x06000000 | (stop << 8) | start
-                SetDCHU_Data(118, new byte[4] { (byte)start, (byte)stop, 0, 6 }, 4);
-
-                // Enable FlexiCharger: command 118, arg 0x05000001
-                SetDCHU_Data(118, new byte[4] { 1, 0, 0, 5 }, 4);
+                _lastHardwareResyncTicks = MonotonicClock.NowTicks();
+                WriteChargeModeToHardware(mode, start, stop);
                 return true;
             }
             catch (Exception ex)
@@ -205,8 +313,11 @@ namespace OpenControlCenter.Controls
             try
             {
                 Microsoft.Win32.Registry.SetValue(AppRegistryKey, "BatteryMode", (int)mode, Microsoft.Win32.RegistryValueKind.DWord);
-                Microsoft.Win32.Registry.SetValue(AppRegistryKey, "BatteryStart", start, Microsoft.Win32.RegistryValueKind.DWord);
-                Microsoft.Win32.Registry.SetValue(AppRegistryKey, "BatteryStop", stop, Microsoft.Win32.RegistryValueKind.DWord);
+                if (mode != BatteryChargeMode.Maximum)
+                {
+                    Microsoft.Win32.Registry.SetValue(AppRegistryKey, "BatteryStart", start, Microsoft.Win32.RegistryValueKind.DWord);
+                    Microsoft.Win32.Registry.SetValue(AppRegistryKey, "BatteryStop", stop, Microsoft.Win32.RegistryValueKind.DWord);
+                }
             }
             catch (Exception ex)
             {

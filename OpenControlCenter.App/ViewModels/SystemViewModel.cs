@@ -89,6 +89,7 @@ public sealed partial class SystemViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string ActiveLimitText { get; set; } = "";
 
     public bool IsCustomBatteryMode => BatteryModeIndex == 2;
+    public bool IsBatteryInitialized { get; private set; }
 
     // Keyboard & Input Locks
     [ObservableProperty] public partial bool TouchpadEnabled { get; set; } = true;
@@ -197,6 +198,7 @@ public sealed partial class SystemViewModel : ObservableObject, IDisposable
         bool holdBatteryUi = _editingCustomBattery || Environment.TickCount64 < _batteryEditHoldUntilTicks;
         if (!holdBatteryUi)
         {
+            IsBatteryInitialized = true;
             _appliedBatteryModeIndex = targetBatteryMode;
             BatteryModeIndex = targetBatteryMode;
             StartThreshold = sys.BatteryCharge.StartThreshold;
@@ -283,14 +285,15 @@ public sealed partial class SystemViewModel : ObservableObject, IDisposable
         UsbResetSupported = sys.UsbResetSupported;
     }
 
-    partial void OnBatteryModeIndexChanged(int value)
+    public void SelectBatteryMode(int value)
     {
-        if (_loading || value < 0 || value == _appliedBatteryModeIndex)
+        if (!IsBatteryInitialized || _loading || value < 0 || value == _appliedBatteryModeIndex)
         {
             return;
         }
 
         _appliedBatteryModeIndex = value;
+        BatteryModeIndex = value;
         if (value == 2)
         {
             _editingCustomBattery = true;

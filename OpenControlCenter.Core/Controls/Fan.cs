@@ -51,6 +51,8 @@ namespace OpenControlCenter.Controls
     {
         private const string AppRegistryKey = @"HKEY_CURRENT_USER\Software\OpenControlCenter";
         private const string FanModeValueName = "FanMode";
+        private const string FanCustomCpuValueName = "FanCustomCpu";
+        private const string FanCustomGpuValueName = "FanCustomGpu";
 
         public static event Action<Mode> FanProfileChanged;
 
@@ -60,6 +62,7 @@ namespace OpenControlCenter.Controls
         }
 
         private static bool? _hasThirdFan;
+        private static Mode? _runtimeMode;
         private static byte[] _fanSpeedCache;
         private static int _fanSpeedZeroStreak;
         private static long _lastFanToggleTicks;
@@ -141,22 +144,20 @@ namespace OpenControlCenter.Controls
 
                 Read_FanSpeed(ref cpu, ref gpu1, ref gpu2);
 
-                if (status.Mode == Mode.Auto || status.Mode == Mode.Max)
+                if (TryLoadSavedCustomCurves(out FanInfo savedCpu, out FanInfo savedGpu))
                 {
-                    SetProgramModeOnly(status.Mode);
+                    CopyCurvePoints(savedCpu, ref cpu);
+                    CopyCurvePoints(savedGpu, ref gpu1);
+                    CopyCurvePoints(savedGpu, ref gpu2);
                 }
-                else
+
+                if (_runtimeMode.HasValue)
                 {
-                    object regVal = Microsoft.Win32.Registry.GetValue(AppRegistryKey, FanModeValueName, null);
-                    if (regVal is int intMode)
-                    {
-                        status.Mode = LookupMode((byte)intMode);
-                    }
-                    else
-                    {
-                        SetMode(Mode.Auto);
-                        status.Mode = Mode.Auto;
-                    }
+                    status.Mode = _runtimeMode.Value;
+                }
+                else if (status.Mode != Mode.Max)
+                {
+                    status.Mode = GetSavedPersistentMode();
                 }
 
                 object regOffset = Microsoft.Win32.Registry.GetValue(AppRegistryKey, "FanOffset", null);
@@ -199,7 +200,7 @@ namespace OpenControlCenter.Controls
             {
                 byte[] array = InsydeDriver.GetWMIPackage(12);
 
-                // A transient all-zero tach/duty/temp block means a failed EC read, not a stopped fan.
+                // All-zero speed and temp values mean a bad EC read, not stopped fans; reuse the last good reading.
                 bool blockLooksEmpty = array[2] == 0 && array[3] == 0 && array[4] == 0 && array[5] == 0
                                        && array[16] == 0 && array[19] == 0 && array[18] == 0 && array[21] == 0;
                 if (blockLooksEmpty && _fanSpeedZeroStreak < 5 && _fanSpeedCache != null)
@@ -321,17 +322,11 @@ namespace OpenControlCenter.Controls
         {
             try
             {
+                _runtimeMode = mode;
                 _lastFanToggleTicks = MonotonicClock.NowTicks();
                 InsydeDriver.SetWMI(121, 1, (uint)mode);
                 InsydeDriver.SetAPPData(4, 5, 1, new byte[] { (byte)mode });
-                try
-                {
-                    Microsoft.Win32.Registry.SetValue(AppRegistryKey, FanModeValueName, (int)mode);
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Log("Fan.SetMode.Registry", ex);
-                }
+                PersistFanModeIfNotMax(mode, "Fan.SetMode.Registry");
             }
             catch (Exception ex)
             {
@@ -341,6 +336,7 @@ namespace OpenControlCenter.Controls
 
         public static void SetProgramModeOnly(Mode mode)
         {
+            _runtimeMode = mode;
             try
             {
                 InsydeDriver.SetAPPData(4, 5, 1, new byte[] { (byte)mode });
@@ -349,13 +345,165 @@ namespace OpenControlCenter.Controls
             {
                 AppLogger.Log("Fan.SetProgramModeOnly.AppData", ex);
             }
+            PersistFanModeIfNotMax(mode, "Fan.SetProgramModeOnly.Registry");
+        }
+
+        private static void PersistFanModeIfNotMax(Mode mode, string logContext)
+        {
+            if (mode == Mode.Max || mode == Mode.Unknown)
+            {
+                return;
+            }
             try
             {
                 Microsoft.Win32.Registry.SetValue(AppRegistryKey, FanModeValueName, (int)mode, Microsoft.Win32.RegistryValueKind.DWord);
             }
             catch (Exception ex)
             {
-                AppLogger.Log("Fan.SetProgramModeOnly.Registry", ex);
+                AppLogger.Log(logContext, ex);
+            }
+        }
+
+        internal static Mode ResolvePersistentFanMode(int? regModeRaw, bool hasCustomCurve)
+        {
+            if (regModeRaw.HasValue)
+            {
+                switch (regModeRaw.Value)
+                {
+                    case (int)Mode.Custom: return Mode.Custom;
+                    case (int)Mode.MaxQ: return Mode.MaxQ;
+                    case (int)Mode.Auto: return Mode.Auto;
+                }
+            }
+            return hasCustomCurve ? Mode.Custom : Mode.Auto;
+        }
+
+        internal static string SerializeCurve(FanInfo info) =>
+            $"{info.T1},{info.D1},{info.T2},{info.D2},{info.T3},{info.D3},{info.T4},{info.D4}";
+
+        internal static bool TryDeserializeCurve(string raw, ref FanInfo info)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return false;
+            }
+
+            string[] parts = raw.Split(',');
+            if (parts.Length != 8)
+            {
+                return false;
+            }
+
+            byte[] v = new byte[8];
+            for (int i = 0; i < 8; i++)
+            {
+                if (!byte.TryParse(
+                    parts[i],
+                    System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out v[i]))
+                {
+                    return false;
+                }
+            }
+
+            if (v[0] < 30 || v[0] >= v[2] || v[2] >= v[4] || v[4] >= v[6] || v[6] > 100)
+            {
+                return false;
+            }
+
+            for (int i = 1; i < 8; i += 2)
+            {
+                if (v[i] > 100)
+                {
+                    return false;
+                }
+            }
+
+            info.T1 = v[0]; info.D1 = v[1];
+            info.T2 = v[2]; info.D2 = v[3];
+            info.T3 = v[4]; info.D3 = v[5];
+            info.T4 = v[6]; info.D4 = v[7];
+            return true;
+        }
+
+        private static void CopyCurvePoints(FanInfo source, ref FanInfo target)
+        {
+            target.T1 = source.T1; target.D1 = source.D1;
+            target.T2 = source.T2; target.D2 = source.D2;
+            target.T3 = source.T3; target.D3 = source.D3;
+            target.T4 = source.T4; target.D4 = source.D4;
+        }
+
+        public static bool TryLoadSavedCustomCurves(out FanInfo cpu, out FanInfo gpu)
+        {
+            cpu = GetDefaultFanInfo();
+            gpu = GetDefaultFanInfo();
+            try
+            {
+                string rawCpu = Microsoft.Win32.Registry.GetValue(AppRegistryKey, FanCustomCpuValueName, null) as string;
+                string rawGpu = Microsoft.Win32.Registry.GetValue(AppRegistryKey, FanCustomGpuValueName, null) as string;
+                return TryDeserializeCurve(rawCpu, ref cpu) && TryDeserializeCurve(rawGpu, ref gpu);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("Fan.TryLoadSavedCustomCurves", ex);
+                return false;
+            }
+        }
+
+        public static Mode GetSavedPersistentMode()
+        {
+            try
+            {
+                int? regVal = Microsoft.Win32.Registry.GetValue(AppRegistryKey, FanModeValueName, null) as int?;
+                bool hasCustom = TryLoadSavedCustomCurves(out _, out _);
+                return ResolvePersistentFanMode(regVal, hasCustom);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("Fan.GetSavedPersistentMode", ex);
+                return Mode.Auto;
+            }
+        }
+
+        public static void ClearSavedCustomCurves()
+        {
+            try
+            {
+                using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\OpenControlCenter", writable: true))
+                {
+                    key?.DeleteValue(FanCustomCpuValueName, false);
+                    key?.DeleteValue(FanCustomGpuValueName, false);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("Fan.ClearSavedCustomCurves", ex);
+            }
+        }
+
+        public static void ApplySavedFanSettingsOnStartup()
+        {
+            try
+            {
+                object regOffset = Microsoft.Win32.Registry.GetValue(AppRegistryKey, "FanOffset", null);
+                byte offset = regOffset is int intOffset ? (byte)Math.Max(0, Math.Min(100, intOffset)) : (byte)0;
+                SetOffset(offset);
+
+                Mode savedMode = GetSavedPersistentMode();
+                if (savedMode == Mode.Custom && TryLoadSavedCustomCurves(out FanInfo cpu, out FanInfo gpu))
+                {
+                    SetCustomFanTable(cpu, gpu);
+                }
+                else
+                {
+                    SetMode(savedMode);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("Fan.ApplySavedFanSettingsOnStartup", ex);
             }
         }
 
@@ -436,12 +584,12 @@ namespace OpenControlCenter.Controls
             Mode hwMode = GetHardwareFanMode();
             if (hwMode == Mode.Auto || hwMode == Mode.Max)
             {
-                object regVal = Microsoft.Win32.Registry.GetValue(AppRegistryKey, FanModeValueName, null);
-                Mode currentSwMode = (regVal is int intMode) ? LookupMode((byte)intMode) : Mode.Auto;
+                Mode currentSwMode = _runtimeMode ?? GetSavedPersistentMode();
 
                 if (forceOsd || hwMode != currentSwMode)
                 {
-                    SyncFanFromHardware(hwMode, showOsd: true);
+                    Mode effective = hwMode == Mode.Auto ? GetSavedPersistentMode() : Mode.Max;
+                    SyncFanFromHardware(effective, showOsd: true);
                 }
             }
         }
@@ -459,18 +607,24 @@ namespace OpenControlCenter.Controls
                 try
                 {
                     Mode hwMode = GetHardwareFanMode();
-                    object regVal = Microsoft.Win32.Registry.GetValue(AppRegistryKey, FanModeValueName, null);
-                    Mode currentSwMode = (regVal is int intMode) ? LookupMode((byte)intMode) : Mode.Auto;
+                    Mode currentSwMode = _runtimeMode ?? GetSavedPersistentMode();
 
                     Mode targetMode;
                     if ((hwMode == Mode.Auto || hwMode == Mode.Max) && hwMode != currentSwMode)
                     {
-                        targetMode = hwMode;
+                        targetMode = hwMode == Mode.Max ? Mode.Max : GetSavedPersistentMode();
                     }
                     else
                     {
-                        targetMode = (currentSwMode == Mode.Max) ? Mode.Auto : Mode.Max;
-                        SetMode(targetMode);
+                        targetMode = (currentSwMode == Mode.Max) ? GetSavedPersistentMode() : Mode.Max;
+                        if (targetMode == Mode.Custom && TryLoadSavedCustomCurves(out FanInfo sCpu, out FanInfo sGpu))
+                        {
+                            SetCustomFanTable(sCpu, sGpu);
+                        }
+                        else
+                        {
+                            SetMode(targetMode);
+                        }
                     }
 
                     SetProgramModeOnly(targetMode);
@@ -599,6 +753,15 @@ namespace OpenControlCenter.Controls
                 InsydeDriver.SetWMIPackage(14, buffer);
                 SetMode(Mode.Custom);
                 SetFanInfo(CPU, GPU);
+                try
+                {
+                    Microsoft.Win32.Registry.SetValue(AppRegistryKey, FanCustomCpuValueName, SerializeCurve(CPU), Microsoft.Win32.RegistryValueKind.String);
+                    Microsoft.Win32.Registry.SetValue(AppRegistryKey, FanCustomGpuValueName, SerializeCurve(GPU), Microsoft.Win32.RegistryValueKind.String);
+                }
+                catch (Exception regEx)
+                {
+                    AppLogger.Log("Fan.SetCustomFanTable.Registry", regEx);
+                }
             }
             catch (Exception ex)
             {

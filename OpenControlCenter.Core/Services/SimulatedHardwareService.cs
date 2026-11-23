@@ -18,6 +18,7 @@ namespace OpenControlCenter.Services
         }
 
         private Fan.Mode _fanMode = Fan.Mode.Auto;
+        private Fan.Mode _savedPersistentFanMode = Fan.Mode.Auto;
         private byte _fanOffset = 10;
         private FanCurveData _cpuCurve = new(new[] { 40, 60, 80, 95 }, new byte[] { 35, 50, 80, 100 });
         private FanCurveData _gpuCurve = new(new[] { 40, 60, 80, 95 }, new byte[] { 30, 50, 80, 100 });
@@ -191,6 +192,10 @@ namespace OpenControlCenter.Services
             {
                 if (mode == Fan.Mode.MaxQ && !_maxQSupported) return;
                 _fanMode = mode;
+                if (mode != Fan.Mode.Max)
+                {
+                    _savedPersistentFanMode = mode;
+                }
             }
             OsdOverlay.ShowFan(mode);
             FanProfileChanged?.Invoke(mode);
@@ -211,7 +216,7 @@ namespace OpenControlCenter.Services
             Fan.Mode next;
             lock (_lock)
             {
-                next = _fanMode == Fan.Mode.Max ? Fan.Mode.Auto : Fan.Mode.Max;
+                next = _fanMode == Fan.Mode.Max ? _savedPersistentFanMode : Fan.Mode.Max;
                 _fanMode = next;
             }
             OsdOverlay.ShowFan(next);
@@ -234,6 +239,7 @@ namespace OpenControlCenter.Services
                 _cpuCurve = FanCurveMath.ClampCurve(cpu.Temps, cpu.Duties);
                 _gpuCurve = FanCurveMath.ClampCurve(gpu.Temps, gpu.Duties);
                 _fanMode = Fan.Mode.Custom;
+                _savedPersistentFanMode = Fan.Mode.Custom;
             }
             OsdOverlay.ShowFan(Fan.Mode.Custom);
             FanProfileChanged?.Invoke(Fan.Mode.Custom);

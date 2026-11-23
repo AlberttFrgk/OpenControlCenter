@@ -1324,5 +1324,98 @@ namespace OpenControlCenter.Tests
             Assert.Equal(AppThemePreference.DarkMica, AppPreferencesStore.ResolveThemePreference((int)AppThemePreference.DarkMica));
             Assert.Equal(AppThemePreference.LightMica, AppPreferencesStore.ResolveThemePreference((int)AppThemePreference.LightMica));
         }
+
+        [Fact]
+        public void BatteryControl_ResolveEffectiveChargeStatus_PreservesSavedModeAndFlagsHardwareResync()
+        {
+            int hwDisabled = 0;
+            BatteryChargeStatus recFromDisabledHw = BatteryControl.ResolveEffectiveChargeStatus(
+                savedModeRaw: (int)BatteryChargeMode.Recommended,
+                savedStartRaw: 70,
+                savedStopRaw: 80,
+                hwReadSucceeded: true,
+                hwRawData: hwDisabled,
+                out bool recResync);
+            Assert.Equal(BatteryChargeMode.Recommended, recFromDisabledHw.Mode);
+            Assert.True(recFromDisabledHw.Enabled);
+            Assert.Equal(70, recFromDisabledHw.StartThreshold);
+            Assert.Equal(80, recFromDisabledHw.StopThreshold);
+            Assert.True(recResync);
+
+            int hwCustomMatch = 1 | (60 << 8) | (85 << 16);
+            BatteryChargeStatus customMatched = BatteryControl.ResolveEffectiveChargeStatus(
+                savedModeRaw: (int)BatteryChargeMode.Custom,
+                savedStartRaw: 60,
+                savedStopRaw: 85,
+                hwReadSucceeded: true,
+                hwRawData: hwCustomMatch,
+                out bool customResync);
+            Assert.Equal(BatteryChargeMode.Custom, customMatched.Mode);
+            Assert.Equal(60, customMatched.StartThreshold);
+            Assert.Equal(85, customMatched.StopThreshold);
+            Assert.False(customResync);
+
+            BatteryChargeStatus maxKeepsCustomThresholds = BatteryControl.ResolveEffectiveChargeStatus(
+                savedModeRaw: (int)BatteryChargeMode.Maximum,
+                savedStartRaw: 60,
+                savedStopRaw: 85,
+                hwReadSucceeded: true,
+                hwRawData: 0,
+                out bool maxResync);
+            Assert.Equal(BatteryChargeMode.Maximum, maxKeepsCustomThresholds.Mode);
+            Assert.False(maxKeepsCustomThresholds.Enabled);
+            Assert.Equal(60, maxKeepsCustomThresholds.StartThreshold);
+            Assert.Equal(85, maxKeepsCustomThresholds.StopThreshold);
+            Assert.False(maxResync);
+
+            int hwRec = 1 | (70 << 8) | (80 << 16);
+            BatteryChargeStatus noSavedFallsBackToHw = BatteryControl.ResolveEffectiveChargeStatus(
+                savedModeRaw: null,
+                savedStartRaw: null,
+                savedStopRaw: null,
+                hwReadSucceeded: true,
+                hwRawData: hwRec,
+                out bool noSavedResync);
+            Assert.Equal(BatteryChargeMode.Recommended, noSavedFallsBackToHw.Mode);
+            Assert.False(noSavedResync);
+        }
+
+        [Fact]
+        public void Fan_ResolvePersistentFanMode_NeverPersistsMaxAndRestoresAutoOrCustom()
+        {
+            Assert.Equal(Fan.Mode.Auto, Fan.ResolvePersistentFanMode((int)Fan.Mode.Max, hasCustomCurve: false));
+            Assert.Equal(Fan.Mode.Custom, Fan.ResolvePersistentFanMode((int)Fan.Mode.Max, hasCustomCurve: true));
+            Assert.Equal(Fan.Mode.Auto, Fan.ResolvePersistentFanMode(null, hasCustomCurve: false));
+            Assert.Equal(Fan.Mode.Custom, Fan.ResolvePersistentFanMode(null, hasCustomCurve: true));
+            Assert.Equal(Fan.Mode.Auto, Fan.ResolvePersistentFanMode((int)Fan.Mode.Auto, hasCustomCurve: true));
+            Assert.Equal(Fan.Mode.Custom, Fan.ResolvePersistentFanMode((int)Fan.Mode.Custom, hasCustomCurve: false));
+            Assert.Equal(Fan.Mode.MaxQ, Fan.ResolvePersistentFanMode((int)Fan.Mode.MaxQ, hasCustomCurve: true));
+
+            FanInfo original = new(42, 30, 62, 55, 82, 85);
+            string serialized = Fan.SerializeCurve(original);
+            FanInfo roundTripped = Fan.GetDefaultFanInfo();
+            Assert.True(Fan.TryDeserializeCurve(serialized, ref roundTripped));
+            Assert.Equal((42, 30, 62, 55, 82, 85), (roundTripped.T1, roundTripped.D1, roundTripped.T2, roundTripped.D2, roundTripped.T3, roundTripped.D3));
+        }
+
+        [Fact]
+        public void SimulatedHardware_MaxFanToggleRestoresCustomOrAutoMode()
+        {
+            var sim = new SimulatedClevoHardwareService();
+
+            sim.SetFanMode(Fan.Mode.Max);
+            Assert.Equal(Fan.Mode.Max, sim.GetFanSnapshot().Mode);
+            sim.ToggleAutoMaxFan();
+            Assert.Equal(Fan.Mode.Auto, sim.GetFanSnapshot().Mode);
+
+            var customCurve = new FanCurveData([42, 62, 78, 92], [30, 55, 85, 100]);
+            sim.ApplyCustomFanCurves(customCurve, customCurve);
+            Assert.Equal(Fan.Mode.Custom, sim.GetFanSnapshot().Mode);
+
+            sim.SetFanMode(Fan.Mode.Max);
+            Assert.Equal(Fan.Mode.Max, sim.GetFanSnapshot().Mode);
+            sim.ToggleAutoMaxFan();
+            Assert.Equal(Fan.Mode.Custom, sim.GetFanSnapshot().Mode);
+        }
     }
 }

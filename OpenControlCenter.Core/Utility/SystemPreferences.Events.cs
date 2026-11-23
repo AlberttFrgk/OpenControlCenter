@@ -508,6 +508,7 @@ namespace OpenControlCenter.Utility
                 Touchpad.RestoreSavedState();
                 RestoreSavedCameraState();
                 RestoreSavedMicrophoneState();
+                ApplySavedBatterySettings();
             }
             catch (Exception ex)
             {
