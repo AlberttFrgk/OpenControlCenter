@@ -99,12 +99,58 @@
                         </Border>
                     </StackPanel>
                     <controls:SettingsExpander.Items>
+                        <controls:SettingsCard
+                            Description="{x:Bind ViewModel.DriverVerificationDesc, Mode=OneWay}"
+                            Header="{x:Bind Loc.SettingsDriverVerification, Mode=OneWay}">
+                            <Border
+                                Background="{x:Bind h:Ui.VerifyBadgeBg(ViewModel.DriverPackageValid), Mode=OneWay}"
+                                BorderBrush="{x:Bind h:Ui.VerifyBadgeBorder(ViewModel.DriverPackageValid), Mode=OneWay}"
+                                Style="{StaticResource StatusBadgeBorderStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon
+                                        VerticalAlignment="Center"
+                                        FontSize="11"
+                                        Glyph="{x:Bind ViewModel.DriverVerificationGlyph, Mode=OneWay}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="11"
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind ViewModel.DriverVerificationBadge, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Header="{x:Bind Loc.SettingsDriverVersions, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="AcpiBridge" />
+                                        <TextBlock
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind ViewModel.AcpiBridgeVersionText, Mode=OneWay}"
+                                            Typography.NumeralAlignment="Tabular" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="AcpiBridge1" />
+                                        <TextBlock
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind ViewModel.AcpiBridge1VersionText, Mode=OneWay}"
+                                            Typography.NumeralAlignment="Tabular" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </controls:SettingsCard>
                         <controls:SettingsCard Header="{x:Bind Loc.SettingsDriverActions, Mode=OneWay}">
                             <StackPanel x:Name="DriverActionButtons" Orientation="Horizontal" Spacing="8">
-                                <Button
-                                    Command="{x:Bind ViewModel.VerifyDriverPackageCommand}"
-                                    Content="{x:Bind Loc.SettingsDriverVerify, Mode=OneWay}"
-                                    IsEnabled="{x:Bind h:Ui.Not(ViewModel.IsDriverBusy), Mode=OneWay}" />
                                 <Button
                                     Command="{x:Bind ViewModel.InstallOrReinstallDriverCommand}"
                                     Content="{x:Bind ViewModel.DriverActionButtonText, Mode=OneWay}"
@@ -114,14 +160,6 @@
                                     Content="{x:Bind Loc.SettingsUninstall, Mode=OneWay}"
                                     IsEnabled="{x:Bind ViewModel.CanUninstallDriver, Mode=OneWay}" />
                             </StackPanel>
-                        </controls:SettingsCard>
-                        <controls:SettingsCard
-                            Header="{x:Bind Loc.CommonNotice, Mode=OneWay}"
-                            Visibility="{x:Bind h:Ui.Vis(ViewModel.HasDriverError), Mode=OneWay}">
-                            <TextBlock
-                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                Text="{x:Bind ViewModel.DriverErrorText, Mode=OneWay}"
-                                TextWrapping="Wrap" />
                         </controls:SettingsCard>
                     </controls:SettingsExpander.Items>
                 </controls:SettingsExpander>

@@ -11,6 +11,8 @@
             <SolidColorBrush x:Key="StatusBadgeWarnBorderBrush" Color="#66FFB224" />
             <SolidColorBrush x:Key="StatusBadgeSuccessBgBrush" Color="#2610B981" />
             <SolidColorBrush x:Key="StatusBadgeSuccessBorderBrush" Color="#6610B981" />
+            <SolidColorBrush x:Key="StatusBadgeErrorBgBrush" Color="#26EF4444" />
+            <SolidColorBrush x:Key="StatusBadgeErrorBorderBrush" Color="#66EF4444" />
             <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
             <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
         </ResourceDictionary>
@@ -22,6 +24,8 @@
             <SolidColorBrush x:Key="StatusBadgeWarnBorderBrush" Color="#66D97706" />
             <SolidColorBrush x:Key="StatusBadgeSuccessBgBrush" Color="#26059669" />
             <SolidColorBrush x:Key="StatusBadgeSuccessBorderBrush" Color="#66059669" />
+            <SolidColorBrush x:Key="StatusBadgeErrorBgBrush" Color="#26DC2626" />
+            <SolidColorBrush x:Key="StatusBadgeErrorBorderBrush" Color="#66DC2626" />
             <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
             <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
         </ResourceDictionary>
@@ -33,6 +37,8 @@
             <SolidColorBrush x:Key="StatusBadgeWarnBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="StatusBadgeSuccessBgBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="StatusBadgeSuccessBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="StatusBadgeErrorBgBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="StatusBadgeErrorBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
             <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
         </ResourceDictionary>

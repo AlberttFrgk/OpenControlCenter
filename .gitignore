@@ -43,3 +43,6 @@ Desktop.ini
 *.log
 *.tmp
 *.bak
+
+# Crash log
+crash.txt

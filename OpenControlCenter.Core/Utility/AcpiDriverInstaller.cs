@@ -138,6 +138,124 @@ namespace OpenControlCenter.Utility
             return false;
         }
 
+        /// <summary>
+        /// Reads the installed driver versions for AcpiBridge (ACPI\CLV0001) and AcpiBridge1 (ACPI\CLV0002).
+        /// </summary>
+        public static void GetInstalledDriverVersions(out string acpiBridgeVersion, out string acpiBridge1Version)
+        {
+            acpiBridgeVersion = ReadInstalledDeviceDriverVersion(new[] { "CLV0001", "VEN_CLV&DEV_0001" })
+                ?? ReadSysFileVersion("AcpiBridge");
+            acpiBridge1Version = ReadInstalledDeviceDriverVersion(new[] { "CLV0002", "VEN_CLV&DEV_0002" })
+                ?? ReadSysFileVersion("AcpiBridge1");
+        }
+
+        internal static bool IsSafeDriverClassSubkey(string subkey)
+        {
+            if (string.IsNullOrWhiteSpace(subkey) || subkey.Length > 64)
+            {
+                return false;
+            }
+
+            int slash = subkey.IndexOf('\\');
+            if (slash <= 2 || slash != subkey.LastIndexOf('\\') || slash >= subkey.Length - 1)
+            {
+                return false;
+            }
+
+            string guidPart = subkey.Substring(0, slash);
+            string indexPart = subkey.Substring(slash + 1);
+            if (!Guid.TryParseExact(guidPart, "B", out _))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < indexPart.Length; i++)
+            {
+                if (indexPart[i] < '0' || indexPart[i] > '9')
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static string ReadInstalledDeviceDriverVersion(string[] acpiHardwareIds)
+        {
+            foreach (string hwid in acpiHardwareIds)
+            {
+                try
+                {
+                    using (RegistryKey enumKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\ACPI\" + hwid))
+                    {
+                        if (enumKey == null)
+                        {
+                            continue;
+                        }
+
+                        foreach (string instanceName in enumKey.GetSubKeyNames())
+                        {
+                            using (RegistryKey instKey = enumKey.OpenSubKey(instanceName))
+                            {
+                                string driverRef = (instKey?.GetValue("Driver") as string)?.Trim();
+                                if (!IsSafeDriverClassSubkey(driverRef))
+                                {
+                                    continue;
+                                }
+
+                                using (RegistryKey classKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\" + driverRef))
+                                {
+                                    string version = (classKey?.GetValue("DriverVersion") as string)?.Trim();
+                                    if (!string.IsNullOrEmpty(version))
+                                    {
+                                        return version;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Log("AcpiDriverInstaller.ReadInstalledDeviceDriverVersion", ex);
+                }
+            }
+
+            return null;
+        }
+
+        private static string ReadSysFileVersion(string serviceName)
+        {
+            try
+            {
+                string winDir = Path.GetDirectoryName(Environment.SystemDirectory) ?? @"C:\Windows";
+                string sysPath = ReadServiceSysPath(serviceName, winDir);
+                if (string.IsNullOrEmpty(sysPath))
+                {
+                    string fallback = Path.Combine(Environment.SystemDirectory, @"drivers\" + serviceName + ".sys");
+                    if (File.Exists(fallback))
+                    {
+                        sysPath = fallback;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(sysPath)
+                    || IsReparsePoint(sysPath)
+                    || !IsUnderSystemDriverDirectory(sysPath, Environment.SystemDirectory))
+                {
+                    return null;
+                }
+
+                string version = FileVersionInfo.GetVersionInfo(sysPath).FileVersion?.Trim();
+                return string.IsNullOrEmpty(version) ? null : version;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("AcpiDriverInstaller.ReadSysFileVersion", ex);
+                return null;
+            }
+        }
+
         private static bool CanOpenAcpiBridgeDevice(string devicePath, bool allowAccessDenied)
         {
             if (string.IsNullOrWhiteSpace(devicePath))

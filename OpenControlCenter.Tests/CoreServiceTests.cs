@@ -1290,6 +1290,42 @@ namespace OpenControlCenter.Tests
         }
 
         [Fact]
+        public void AcpiDriverInstaller_IsSafeDriverClassSubkey_ValidatesGuidAndIndexOnly()
+        {
+            Assert.True(AcpiDriverInstaller.IsSafeDriverClassSubkey(@"{4d36e97d-e325-11ce-bfc1-08002be10318}\0048"));
+            Assert.False(AcpiDriverInstaller.IsSafeDriverClassSubkey(null!));
+            Assert.False(AcpiDriverInstaller.IsSafeDriverClassSubkey(""));
+            Assert.False(AcpiDriverInstaller.IsSafeDriverClassSubkey(@"..\Services\AcpiBridge"));
+            Assert.False(AcpiDriverInstaller.IsSafeDriverClassSubkey(@"{4d36e97d-e325-11ce-bfc1-08002be10318}\0048\extra"));
+            Assert.False(AcpiDriverInstaller.IsSafeDriverClassSubkey(@"{4d36e97d-e325-11ce-bfc1-08002be10318}\abcd"));
+        }
+
+        [Fact]
+        public void AppLogger_WritesCrashLogToAppBaseDirectory()
+        {
+            string expectedPath = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                "crash.txt");
+            bool existedBefore = File.Exists(expectedPath);
+            string marker = $"AppLoggerTest_{Guid.NewGuid():N}";
+
+            try
+            {
+                string loggedPath = AppLogger.Log(marker, new InvalidOperationException("unit-test"));
+                Assert.Equal(expectedPath, loggedPath, ignoreCase: true);
+                Assert.True(File.Exists(loggedPath));
+                Assert.Contains(marker, File.ReadAllText(loggedPath), StringComparison.Ordinal);
+            }
+            finally
+            {
+                if (!existedBefore && File.Exists(expectedPath))
+                {
+                    File.Delete(expectedPath);
+                }
+            }
+        }
+
+        [Fact]
         public void AcpiDriverTrust_VerifiesWindowsCatalogAndEmbeddedSignedDriversAndRejectsUnsigned()
         {
             string catalogSignedInbox = Path.Combine(Environment.SystemDirectory, @"drivers\acpi.sys");

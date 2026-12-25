@@ -10,15 +10,10 @@ namespace OpenControlCenter.Utility
 
         public static string AppFolderName { get; set; } = "OpenControlCenter";
 
-        private static string GetSafeLogDirectory()
+        internal static string GetLogDirectory()
         {
-            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (string.IsNullOrWhiteSpace(localAppData))
-            {
-                return AppDomain.CurrentDomain.BaseDirectory;
-            }
-            string folder = string.IsNullOrWhiteSpace(AppFolderName) ? "OpenControlCenter" : AppFolderName;
-            return Path.Combine(localAppData, folder, "logs");
+            return (AppDomain.CurrentDomain.BaseDirectory ?? string.Empty)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         }
 
         private static bool IsReparsePoint(string path)
@@ -29,7 +24,7 @@ namespace OpenControlCenter.Utility
 
         public static string Log(string context, Exception ex)
         {
-            string logDir = GetSafeLogDirectory();
+            string logDir = GetLogDirectory();
             string logPath = Path.Combine(logDir, "crash.txt");
             try
             {
@@ -41,7 +36,7 @@ namespace OpenControlCenter.Utility
                     ex);
                 lock (LogLock)
                 {
-                    if (IsReparsePoint(logDir))
+                    if (string.IsNullOrWhiteSpace(logDir) || IsReparsePoint(logDir))
                     {
                         return logPath;
                     }

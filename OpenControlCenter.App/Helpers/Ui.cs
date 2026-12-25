@@ -29,6 +29,14 @@ public static class Ui
         ? (SolidColorBrush)Application.Current.Resources["StatusBadgeSuccessBorderBrush"]
         : (SolidColorBrush)Application.Current.Resources["CardStrokeColorDefaultBrush"];
 
+    public static SolidColorBrush VerifyBadgeBg(bool valid) => valid
+        ? (SolidColorBrush)Application.Current.Resources["StatusBadgeSuccessBgBrush"]
+        : (SolidColorBrush)Application.Current.Resources["StatusBadgeErrorBgBrush"];
+
+    public static SolidColorBrush VerifyBadgeBorder(bool valid) => valid
+        ? (SolidColorBrush)Application.Current.Resources["StatusBadgeSuccessBorderBrush"]
+        : (SolidColorBrush)Application.Current.Resources["StatusBadgeErrorBorderBrush"];
+
     public static SolidColorBrush TempBrush(double celsius) =>
         celsius > 0 ? new SolidColorBrush(TemperatureScale.ColorFor(celsius, App.Current?.IsLightTheme == true))
                     : new SolidColorBrush(Colors.Gray);

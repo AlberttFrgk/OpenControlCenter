@@ -104,8 +104,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] public partial string DriverStatusBadge { get; set; } = "";
     [ObservableProperty] public partial string DriverDescriptionText { get; set; } = "";
-    [ObservableProperty] public partial string? DriverErrorText { get; set; } = "";
-    [ObservableProperty] public partial bool HasDriverError { get; set; }
+    [ObservableProperty] public partial bool DriverPackageValid { get; set; } = true;
+    [ObservableProperty] public partial string DriverVerificationBadge { get; set; } = "";
+    [ObservableProperty] public partial string DriverVerificationDesc { get; set; } = "";
+    [ObservableProperty] public partial string DriverVerificationGlyph { get; set; } = "\uE73E";
+    [ObservableProperty] public partial string AcpiBridgeVersionText { get; set; } = "";
+    [ObservableProperty] public partial string AcpiBridge1VersionText { get; set; } = "";
     [ObservableProperty] public partial string DriverActionButtonText { get; set; } = "";
 
     [ObservableProperty]
@@ -241,8 +245,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private void ApplySystemInfo(SystemInfoSnapshot info)
     {
         DriverWorking = info.DriverWorking;
-        DriverErrorText = info.DriverPackageError ?? "";
-        HasDriverError = !string.IsNullOrWhiteSpace(info.DriverPackageError);
+        DriverPackageValid = info.DriverPackageValid;
+        DriverVerificationBadge = info.DriverPackageValid
+            ? _loc["SettingsDriverValid"]
+            : _loc["SettingsDriverInvalid"];
+        DriverVerificationDesc = info.DriverPackageValid
+            ? _loc["SettingsDriverVerifiedDesc"]
+            : (string.IsNullOrWhiteSpace(info.DriverPackageError)
+                ? _loc["SettingsDriverTampered"]
+                : info.DriverPackageError);
+        DriverVerificationGlyph = info.DriverPackageValid ? "\uE73E" : "\uE783";
+
+        string notInstalled = _loc["SettingsStatusNotInstalled"];
+        AcpiBridgeVersionText = string.IsNullOrWhiteSpace(info.AcpiBridgeVersion)
+            ? notInstalled
+            : info.AcpiBridgeVersion;
+        AcpiBridge1VersionText = string.IsNullOrWhiteSpace(info.AcpiBridge1Version)
+            ? notInstalled
+            : info.AcpiBridge1Version;
 
         DriverStatusBadge = info.DriverWorking
             ? _loc["SettingsStatusInstalled"]
@@ -356,16 +376,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         }
 
         _hardware.SetRunAtStartup(value);
-    }
-
-    [RelayCommand]
-    private void VerifyDriverPackage()
-    {
-        bool ok = _hardware.VerifyDriverPackage(out string? err);
-        DriverErrorText = err;
-        HasDriverError = !string.IsNullOrWhiteSpace(err);
-        ShowBanner(ok ? InfoBarSeverity.Success : InfoBarSeverity.Error,
-            ok ? _loc["SettingsDriverValid"] : err ?? _loc["SettingsDriverTampered"]);
     }
 
     [RelayCommand]
@@ -544,6 +554,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"CPU: {CpuName}"));
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"GPU: {GpuName}"));
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"EC: {EcVersion}"));
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"AcpiBridge: {AcpiBridgeVersionText}"));
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"AcpiBridge1: {AcpiBridge1VersionText}"));
             sb.AppendLine();
             foreach (CapabilityDisplayRow row in Capabilities)
             {

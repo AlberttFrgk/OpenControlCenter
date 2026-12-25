@@ -240,7 +240,8 @@ public sealed partial class LocService
     public string SettingsDriverTitle => this["SettingsDriverTitle"];
     public string SettingsDriverDesc => this["SettingsDriverDesc"];
     public string SettingsDriverActions => this["SettingsDriverActions"];
-    public string SettingsDriverVerify => this["SettingsDriverVerify"];
+    public string SettingsDriverVerification => this["SettingsDriverVerification"];
+    public string SettingsDriverVersions => this["SettingsDriverVersions"];
     public string SettingsReinstall => this["SettingsReinstall"];
     public string SettingsUninstall => this["SettingsUninstall"];
     public string SettingsDriverRestart => this["SettingsDriverRestart"];

@@ -733,6 +733,8 @@ namespace OpenControlCenter.Services
                 DriverWorking = true,
                 DriverPackageValid = AcpiDriverInstaller.VerifyDriverPackage(out string? err),
                 DriverPackageError = err,
+                AcpiBridgeVersion = "1.0.0.9",
+                AcpiBridge1Version = "7.0.47.0",
                 CpuName = FormatSimulatedModel("Intel Core i7-13700H"),
                 GpuName = FormatSimulatedModel("NVIDIA GeForce RTX 4060 Laptop GPU"),
                 EcVersion = _hideSimulatedMarkers ? "1.07.09" : "1.07.09-SIM",
