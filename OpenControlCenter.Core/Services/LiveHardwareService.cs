@@ -688,7 +688,7 @@ namespace OpenControlCenter.Services
         {
             bool pkgValid = AcpiDriverInstaller.VerifyDriverPackage(out string pkgErr);
             bool working = AcpiDriverInstaller.IsDriverWorking();
-            AcpiDriverInstaller.GetInstalledDriverVersions(out string? acpiBridgeVersion, out string? acpiBridge1Version);
+            string? acpiBridgeVersion = AcpiDriverInstaller.GetInstalledDriverVersion();
 
             string cpuName;
             string gpuName;
@@ -740,7 +740,6 @@ namespace OpenControlCenter.Services
                 DriverPackageValid = pkgValid,
                 DriverPackageError = pkgErr,
                 AcpiBridgeVersion = acpiBridgeVersion,
-                AcpiBridge1Version = acpiBridge1Version,
                 CpuName = cpuName,
                 GpuName = gpuName,
                 EcVersion = ecVersion,

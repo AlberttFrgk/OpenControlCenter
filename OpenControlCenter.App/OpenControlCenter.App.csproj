@@ -59,7 +59,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\Assets\**" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\Assets\main_icon.ico" LogicalName="Assets/main_icon.ico" />
+    <EmbeddedResource Include="..\Assets\OSD\*.png" LogicalName="Assets/OSD/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Extract Insights.Resource.dll required by unpackaged self-contained WindowsAppSDK 2.x -->

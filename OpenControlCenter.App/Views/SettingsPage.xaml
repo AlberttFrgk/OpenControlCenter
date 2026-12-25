@@ -120,34 +120,19 @@
                             </Border>
                         </controls:SettingsCard>
                         <controls:SettingsCard Header="{x:Bind Loc.SettingsDriverVersions, Mode=OneWay}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Border Style="{StaticResource StatusBadgeBorderStyle}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock
-                                            FontSize="11"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Text="AcpiBridge" />
-                                        <TextBlock
-                                            FontSize="11"
-                                            FontWeight="SemiBold"
-                                            Text="{x:Bind ViewModel.AcpiBridgeVersionText, Mode=OneWay}"
-                                            Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource StatusBadgeBorderStyle}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock
-                                            FontSize="11"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Text="AcpiBridge1" />
-                                        <TextBlock
-                                            FontSize="11"
-                                            FontWeight="SemiBold"
-                                            Text="{x:Bind ViewModel.AcpiBridge1VersionText, Mode=OneWay}"
-                                            Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
+                            <Border Style="{StaticResource StatusBadgeBorderStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="AcpiBridge" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind ViewModel.AcpiBridgeVersionText, Mode=OneWay}"
+                                        Typography.NumeralAlignment="Tabular" />
+                                </StackPanel>
+                            </Border>
                         </controls:SettingsCard>
                         <controls:SettingsCard Header="{x:Bind Loc.SettingsDriverActions, Mode=OneWay}">
                             <StackPanel x:Name="DriverActionButtons" Orientation="Horizontal" Spacing="8">

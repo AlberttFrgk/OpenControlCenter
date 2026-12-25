@@ -109,7 +109,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string DriverVerificationDesc { get; set; } = "";
     [ObservableProperty] public partial string DriverVerificationGlyph { get; set; } = "\uE73E";
     [ObservableProperty] public partial string AcpiBridgeVersionText { get; set; } = "";
-    [ObservableProperty] public partial string AcpiBridge1VersionText { get; set; } = "";
     [ObservableProperty] public partial string DriverActionButtonText { get; set; } = "";
 
     [ObservableProperty]
@@ -260,9 +259,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         AcpiBridgeVersionText = string.IsNullOrWhiteSpace(info.AcpiBridgeVersion)
             ? notInstalled
             : info.AcpiBridgeVersion;
-        AcpiBridge1VersionText = string.IsNullOrWhiteSpace(info.AcpiBridge1Version)
-            ? notInstalled
-            : info.AcpiBridge1Version;
 
         DriverStatusBadge = info.DriverWorking
             ? _loc["SettingsStatusInstalled"]
@@ -555,7 +551,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"GPU: {GpuName}"));
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"EC: {EcVersion}"));
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"AcpiBridge: {AcpiBridgeVersionText}"));
-            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"AcpiBridge1: {AcpiBridge1VersionText}"));
             sb.AppendLine();
             foreach (CapabilityDisplayRow row in Capabilities)
             {

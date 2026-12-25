@@ -131,7 +131,6 @@ namespace OpenControlCenter.Services
         public bool DriverPackageValid { get; init; }
         public string? DriverPackageError { get; init; }
         public string? AcpiBridgeVersion { get; init; }
-        public string? AcpiBridge1Version { get; init; }
         public string CpuName { get; init; } = string.Empty;
         public string GpuName { get; init; } = string.Empty;
         public string EcVersion { get; init; } = "—";

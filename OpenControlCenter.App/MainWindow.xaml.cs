@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
+using OpenControlCenter.App.Helpers;
 using OpenControlCenter.App.Services;
 using OpenControlCenter.Services;
 using OpenControlCenter.App.ViewModels;
@@ -36,8 +37,6 @@ public sealed partial class MainWindow : Window
     };
 
     private const uint WmSetIcon = 0x0080;
-    private const uint ImageIcon = 1;
-    private const uint LrLoadFromFile = 0x0010;
     private const int SmCxIcon = 11;
     private const int SmCyIcon = 12;
     private const int SmCxSmIcon = 49;
@@ -56,8 +55,8 @@ public sealed partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int nIndex);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern nint LoadImageW(nint hInst, string lpszName, uint uType, int cxDesired, int cyDesired, uint fuLoad);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern nint CopyIcon(nint hIcon);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -155,14 +154,30 @@ public sealed partial class MainWindow : Window
 
     private void ApplyTaskbarIcon()
     {
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "main_icon.ico");
-        if (!File.Exists(iconPath))
+        using Stream? stream = EmbeddedAssets.OpenIconStream();
+        if (stream is null)
         {
             return;
         }
 
+        int bigW = Math.Max(32, GetSystemMetrics(SmCxIcon));
+        int bigH = Math.Max(32, GetSystemMetrics(SmCyIcon));
+        int smallW = Math.Max(16, GetSystemMetrics(SmCxSmIcon));
+        int smallH = Math.Max(16, GetSystemMetrics(SmCySmIcon));
+
+        using var bigIcon = new System.Drawing.Icon(stream, new System.Drawing.Size(bigW, bigH));
+        stream.Position = 0;
+        using var smallIcon = new System.Drawing.Icon(stream, new System.Drawing.Size(smallW, smallH));
+
+        ReleaseTaskbarIcons();
+        _taskbarBigIcon = CopyIcon(bigIcon.Handle);
+        _taskbarSmallIcon = CopyIcon(smallIcon.Handle);
+
         // Target only the taskbar/Alt+Tab icon so the custom <TitleBar> keeps no window icon.
-        AppWindow.SetTaskbarIcon(iconPath);
+        if (_taskbarBigIcon != 0)
+        {
+            AppWindow.SetTaskbarIcon(Microsoft.UI.Win32Interop.GetIconIdFromIcon(_taskbarBigIcon));
+        }
 
         nint hwnd = WindowNative.GetWindowHandle(this);
         if (hwnd == 0)
@@ -170,14 +185,11 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        ReleaseTaskbarIcons();
-        _taskbarBigIcon = LoadImageW(0, iconPath, ImageIcon, Math.Max(32, GetSystemMetrics(SmCxIcon)), Math.Max(32, GetSystemMetrics(SmCyIcon)), LrLoadFromFile);
         if (_taskbarBigIcon != 0)
         {
             SendMessageW(hwnd, WmSetIcon, 1, _taskbarBigIcon);
         }
 
-        _taskbarSmallIcon = LoadImageW(0, iconPath, ImageIcon, Math.Max(16, GetSystemMetrics(SmCxSmIcon)), Math.Max(16, GetSystemMetrics(SmCySmIcon)), LrLoadFromFile);
         if (_taskbarSmallIcon != 0)
         {
             SendMessageW(hwnd, WmSetIcon, 0, _taskbarSmallIcon);

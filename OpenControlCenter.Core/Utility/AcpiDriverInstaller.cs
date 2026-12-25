@@ -37,10 +37,7 @@ namespace OpenControlCenter.Utility
         {
             new ExpectedDriverFile("AcpiBridge.inf", 2531L, "BED440E1BA302E65C1DF97F53BE451AD1CDA01C53CFC70A69F8C03D795307EC3", null),
             new ExpectedDriverFile("AcpiBridge.sys", AcpiBridgeSysLength, AcpiBridgeSysSha256, "7EC40A94C507A5D67BA991A456661A86387FDAAF"),
-            new ExpectedDriverFile("acpibridge.cat", 11345L, "77AD8661C7D30B6EBE091A74EBF9F4A97AD3AFEC2102331894D191286553BE11", "BA3C7053CDAD447B4C9E15ABAECB26F0291EFB92"),
-            new ExpectedDriverFile("AcpiBridge1.Inf", 2720L, "3C4E85E6DCD1BD53C0AEDC53B4A6B72D9AAA39E6DCC0F6CA09E22ECE4CF5D406", null),
-            new ExpectedDriverFile("AcpiBridge1.sys", 54976L, "32E303ABC610E28A20DF3DD20F8CBBC5F78A1B24D8B1284A9AC0A175A3EF6E96", "5267D5C2866D9BCA3D48CFDF3EB5643C4529AAD2"),
-            new ExpectedDriverFile("acpibridge1.cat", 12700L, "36ACC098A2B92AF295F13518700E30C6741167819D4C9D7473EC7CDFB7F7D4C1", "BA3C7053CDAD447B4C9E15ABAECB26F0291EFB92")
+            new ExpectedDriverFile("acpibridge.cat", 11345L, "77AD8661C7D30B6EBE091A74EBF9F4A97AD3AFEC2102331894D191286553BE11", "BA3C7053CDAD447B4C9E15ABAECB26F0291EFB92")
         };
 
         private static readonly object InstalledSysCacheLock = new object();
@@ -139,14 +136,12 @@ namespace OpenControlCenter.Utility
         }
 
         /// <summary>
-        /// Reads the installed driver versions for AcpiBridge (ACPI\CLV0001) and AcpiBridge1 (ACPI\CLV0002).
+        /// Reads the installed driver version for AcpiBridge (ACPI\CLV0001).
         /// </summary>
-        public static void GetInstalledDriverVersions(out string acpiBridgeVersion, out string acpiBridge1Version)
+        public static string GetInstalledDriverVersion()
         {
-            acpiBridgeVersion = ReadInstalledDeviceDriverVersion(new[] { "CLV0001", "VEN_CLV&DEV_0001" })
+            return ReadInstalledDeviceDriverVersion(new[] { "CLV0001", "VEN_CLV&DEV_0001" })
                 ?? ReadSysFileVersion("AcpiBridge");
-            acpiBridge1Version = ReadInstalledDeviceDriverVersion(new[] { "CLV0002", "VEN_CLV&DEV_0002" })
-                ?? ReadSysFileVersion("AcpiBridge1");
         }
 
         internal static bool IsSafeDriverClassSubkey(string subkey)
@@ -342,13 +337,39 @@ namespace OpenControlCenter.Utility
                 return true;
             }
 
-            if (installExitCode != 3010 && !IsInstalledSysAuthentic())
+            if (installExitCode != 3010
+                && installExitCode != 259
+                && !IsServicePendingDelete("AcpiBridge")
+                && !IsInstalledSysAuthentic())
             {
                 return false;
             }
 
             rebootRequired = true;
             return true;
+        }
+
+        private static bool IsServicePendingDelete(string serviceName)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + serviceName))
+                {
+                    if (key == null)
+                    {
+                        return false;
+                    }
+
+                    object deleteFlag = key.GetValue("DeleteFlag");
+                    object driverDelete = key.GetValue("DriverDelete");
+                    return (deleteFlag is int df && df != 0) || (driverDelete is int dd && dd != 0);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("AcpiDriverInstaller.IsServicePendingDelete", ex);
+                return false;
+            }
         }
 
         /// <summary>

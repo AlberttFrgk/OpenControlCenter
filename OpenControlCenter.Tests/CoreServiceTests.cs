@@ -1332,7 +1332,7 @@ namespace OpenControlCenter.Tests
             Assert.True(File.Exists(catalogSignedInbox), $"Expected inbox driver at {catalogSignedInbox}");
             Assert.True(AcpiDriverTrust.VerifyWindowsDriverTrust(catalogSignedInbox));
 
-            string embeddedSigned = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AcpiBridge", "AcpiBridge1.sys");
+            string embeddedSigned = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "AcpiBridge", "AcpiBridge.sys");
             Assert.True(File.Exists(embeddedSigned), $"Expected bundled driver at {embeddedSigned}");
             Assert.True(AcpiDriverTrust.VerifyWindowsDriverTrust(embeddedSigned));
 

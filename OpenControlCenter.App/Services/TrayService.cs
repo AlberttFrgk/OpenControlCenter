@@ -87,14 +87,6 @@ public sealed class TrayService : IDisposable
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int GetSystemMetrics(int nIndex);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyIcon(nint hIcon);
-
-    [DllImport("comctl32.dll", CharSet = CharSet.Unicode)]
-    private static extern int LoadIconWithScaleDown(nint hInst, string pszName, int cx, int cy, out nint phico);
-
     private enum TrayFanOption
     {
         Auto,
@@ -114,7 +106,6 @@ public sealed class TrayService : IDisposable
 
     private TaskbarIcon? _icon;
     private System.Drawing.Icon? _trayIcon;
-    private nint _trayIconHandle;
     private MenuFlyout? _menu;
     private Window? _menuHostWindow;
     private Grid? _menuHostRoot;
@@ -160,14 +151,6 @@ public sealed class TrayService : IDisposable
             LeftClickCommand = new RelayCommand(() => App.Current.ShowMainWindow()),
             RightClickCommand = new RelayCommand(ShowContextMenu)
         };
-        if (_trayIcon is null)
-        {
-            string fallbackIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "main_icon.ico");
-            if (File.Exists(fallbackIconPath))
-            {
-                _icon.IconSource = new BitmapImage(new Uri(fallbackIconPath));
-            }
-        }
         try
         {
             _icon.ForceCreate(false);
@@ -603,36 +586,25 @@ public sealed class TrayService : IDisposable
         _icon = null;
         _trayIcon?.Dispose();
         _trayIcon = null;
-        if (_trayIconHandle != 0)
-        {
-            DestroyIcon(_trayIconHandle);
-            _trayIconHandle = 0;
-        }
     }
 
-    private System.Drawing.Icon? LoadCrispTrayIcon()
+    private static System.Drawing.Icon? LoadCrispTrayIcon()
     {
         try
         {
-            string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "main_icon.ico");
-            if (!File.Exists(icoPath))
+            using Stream? stream = EmbeddedAssets.OpenIconStream();
+            if (stream is null)
             {
                 return null;
             }
 
             int cx = Math.Max(16, GetSystemMetrics(49 /* SM_CXSMICON */));
             int cy = Math.Max(16, GetSystemMetrics(50 /* SM_CYSMICON */));
-            if (LoadIconWithScaleDown(0, icoPath, cx, cy, out nint hIcon) == 0 && hIcon != 0)
-            {
-                _trayIconHandle = hIcon;
-                return System.Drawing.Icon.FromHandle(hIcon);
-            }
-
-            return new System.Drawing.Icon(icoPath, new System.Drawing.Size(cx, cy));
+            return new System.Drawing.Icon(stream, new System.Drawing.Size(cx, cy));
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "LoadCrispTrayIcon failed, falling back to XAML BitmapImage");
+            Log.Warning(ex, "LoadCrispTrayIcon failed");
             return null;
         }
     }

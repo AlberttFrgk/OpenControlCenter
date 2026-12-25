@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using OpenControlCenter.App.Helpers;
 using OpenControlCenter.Utility;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Text;
@@ -531,14 +532,14 @@ public sealed class OsdService : IDisposable
             return cached;
         }
 
-        string safeName = Path.GetFileName(imageName);
-        string fullPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OSD", safeName);
-        if (!File.Exists(fullPath))
+        using Stream? stream = EmbeddedAssets.OpenOsdStream(imageName);
+        if (stream is null)
         {
             return null;
         }
 
-        CanvasBitmap loaded = CanvasBitmap.LoadAsync(device, fullPath).AsTask().GetAwaiter().GetResult();
+        using var ras = stream.AsRandomAccessStream();
+        CanvasBitmap loaded = CanvasBitmap.LoadAsync(device, ras).AsTask().GetAwaiter().GetResult();
         _iconCache[imageName] = loaded;
         return loaded;
     }
