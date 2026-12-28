@@ -75,7 +75,12 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        AppTitleBar.Loaded += (_, _) => MatchNavigationText();
+        AppTitleBar.Loaded += (_, _) =>
+        {
+            MatchNavigationText();
+            FixTitleBarRightInset();
+        };
+        AppTitleBar.SizeChanged += (_, _) => DispatcherQueue.TryEnqueue(FixTitleBarRightInset);
         ApplyTaskbarIcon();
         Closed += (_, _) => ReleaseTaskbarIcons();
         PlaceWindow();
@@ -344,6 +349,29 @@ public sealed partial class MainWindow : Window
         if (AppTitleBar.FindDescendant("PART_TitleText") is TextBlock title)
         {
             title.Style = (Style)Application.Current.Resources["BodyTextBlockStyle"];
+        }
+    }
+
+    // WinUI TitleBar in WindowsAppSDK 2.x assigns RightInset in raw pixels to the DIP-based right padding column,
+    // leaving a DPI-scaled gap left of the minimize button (e.g. 171 DIP instead of 136.8 DIP at 125%).
+    private void FixTitleBarRightInset()
+    {
+        if (AppTitleBar.FindDescendant("PART_LayoutRoot") is not Grid layoutRoot || layoutRoot.ColumnDefinitions.Count <= 11)
+        {
+            return;
+        }
+
+        double scale = RootGrid.XamlRoot?.RasterizationScale ?? 1.0;
+        if (scale <= 0)
+        {
+            return;
+        }
+
+        double targetRight = AppWindow.TitleBar.RightInset / scale;
+        layoutRoot.ColumnDefinitions[10].Width = new GridLength(0);
+        if (Math.Abs(layoutRoot.ColumnDefinitions[11].Width.Value - targetRight) > 0.5)
+        {
+            layoutRoot.ColumnDefinitions[11].Width = new GridLength(targetRight);
         }
     }
 

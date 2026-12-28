@@ -1326,6 +1326,18 @@ namespace OpenControlCenter.Tests
         }
 
         [Fact]
+        public void HardwareDetector_FormatLaptopModel_IncludesVendorWithoutDuplicating()
+        {
+            Assert.Equal("Acer Aspire A715-59G", HardwareDetector.FormatLaptopModel("Acer", "Aspire A715-59G", "RTH"));
+            Assert.Equal("Colorful X15 XS", HardwareDetector.FormatLaptopModel("Colorful", "X15 XS", ""));
+            Assert.Equal("CLEVO NP50PNJ", HardwareDetector.FormatLaptopModel("CLEVO CO.", "NP50PNJ", ""));
+            Assert.Equal("Gigabyte G5 KE", HardwareDetector.FormatLaptopModel("Gigabyte Technology Co., Ltd.", "G5 KE", ""));
+            Assert.Equal("Acer Nitro 5", HardwareDetector.FormatLaptopModel("Acer", "Acer Nitro 5", ""));
+            Assert.Equal("NH55RDQ", HardwareDetector.FormatLaptopModel("System manufacturer", "To be filled by O.E.M.", "NH55RDQ"));
+            Assert.Equal(string.Empty, HardwareDetector.FormatLaptopModel("Default string", "Default string", "Default string"));
+        }
+
+        [Fact]
         public void AcpiDriverTrust_VerifiesWindowsCatalogAndEmbeddedSignedDriversAndRejectsUnsigned()
         {
             string catalogSignedInbox = Path.Combine(Environment.SystemDirectory, @"drivers\acpi.sys");

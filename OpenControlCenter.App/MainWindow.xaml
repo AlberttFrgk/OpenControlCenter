@@ -20,7 +20,19 @@
             Title="Control Center"
             IsBackButtonVisible="False"
             IsPaneToggleButtonVisible="True"
-            PaneToggleRequested="OnPaneToggleRequested" />
+            PaneToggleRequested="OnPaneToggleRequested">
+            <TitleBar.RightHeader>
+                <TextBlock
+                    Margin="0,0,12,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind Shell.LaptopModel, Mode=OneWay}"
+                    TextAlignment="Right"
+                    Visibility="{x:Bind h:Ui.Vis(Shell.HasLaptopModel), Mode=OneWay}" />
+            </TitleBar.RightHeader>
+        </TitleBar>
 
         <NavigationView
             x:Name="Nav"

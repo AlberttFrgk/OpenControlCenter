@@ -51,9 +51,18 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
 
         _batteryIconTimer = new VisibilityPollTimer(_dispatcher, TimeSpan.FromSeconds(5), UpdateBatteryNavGlyph);
         UpdateBatteryNavGlyph();
+
+        LaptopModel = HardwareDetector.DetectLaptopModel();
+        HasLaptopModel = !string.IsNullOrWhiteSpace(LaptopModel);
     }
 
     public ObservableCollection<ShellNotice> Notices { get; } = new();
+
+    [ObservableProperty]
+    public partial string LaptopModel { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasLaptopModel { get; set; }
 
     [ObservableProperty]
     public partial bool IsStarting { get; set; } = true;
