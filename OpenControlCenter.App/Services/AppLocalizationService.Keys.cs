@@ -41,6 +41,7 @@ public sealed partial class LocService
     public string DashboardDedicatedGpu => this["DashboardDedicatedGpu"];
     public string DashboardGpuMuxDisabled => this["DashboardGpuMuxDisabled"];
     public string DashboardGpuPowerSaverDisabled => this["DashboardGpuPowerSaverDisabled"];
+    public string GpuStatusIdle => this["GpuStatusIdle"];
     public string DashboardStorage => this["DashboardStorage"];
     public string DashboardFailsafeActive => this["DashboardFailsafeActive"];
     public string DashboardSimulatedNotice => this["DashboardSimulatedNotice"];

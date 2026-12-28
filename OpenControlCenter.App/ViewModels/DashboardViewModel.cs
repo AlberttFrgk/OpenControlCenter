@@ -257,6 +257,8 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double DedicatedGpuUsagePercent { get; set; }
     [ObservableProperty] public partial string DedicatedGpuUsageText { get; set; } = "0%";
     [ObservableProperty] public partial bool IsDedicatedGpuDisabled { get; set; }
+    [ObservableProperty] public partial bool IsDedicatedGpuIdle { get; set; }
+    [ObservableProperty] public partial bool IsDedicatedGpuMuted { get; set; }
     [ObservableProperty] public partial bool HasStorageDrives { get; set; }
 
     public Func<Task<bool>>? ConfirmPowerSaverAsync { get; set; }
@@ -327,6 +329,10 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         _loading = true;
         try
         {
+            IsDedicatedGpuDisabled = res.Gpu.IsDedicatedDisabled;
+            IsDedicatedGpuIdle = res.Gpu.IsDedicatedSleeping;
+            IsDedicatedGpuMuted = res.Gpu.IsDedicatedDisabled || res.Gpu.IsDedicatedSleeping;
+
             ApplyFanSnapshot(fan, fanSampleTicks);
             BatteryPercent = sys.BatteryPercent;
             BatteryPercentText = string.Create(CultureInfo.CurrentCulture, $"{sys.BatteryPercent}%");
@@ -345,11 +351,12 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
                 : Units.Percent(res.Gpu.IntegratedUsagePercent);
             HasDedicatedGpu = res.Gpu.HasDedicatedGpu;
             DedicatedGpuName = res.Gpu.DedicatedName;
-            IsDedicatedGpuDisabled = res.Gpu.IsDedicatedDisabled;
-            DedicatedGpuUsagePercent = res.Gpu.IsDedicatedDisabled ? 0.0 : res.Gpu.DedicatedUsagePercent;
+            DedicatedGpuUsagePercent = IsDedicatedGpuMuted ? 0.0 : res.Gpu.DedicatedUsagePercent;
             DedicatedGpuUsageText = res.Gpu.IsDedicatedDisabled
                 ? _loc["DashboardGpuPowerSaverDisabled"]
-                : Units.Percent(res.Gpu.DedicatedUsagePercent);
+                : res.Gpu.IsDedicatedSleeping
+                    ? _loc["GpuStatusIdle"]
+                    : Units.Percent(res.Gpu.DedicatedUsagePercent);
             if (res.Drives is { } drives)
             {
                 SyncStorageDrives(drives);
@@ -394,15 +401,16 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         }
 
         _lastFanSampleTicks = sampleTicks;
+        bool gpuInactive = IsDedicatedGpuIdle || IsDedicatedGpuDisabled;
         double cpuTemp = telemetry.CpuFan.remote;
-        double gpuTemp = telemetry.Gpu1Fan.remote;
+        double gpuTemp = gpuInactive ? 0 : telemetry.Gpu1Fan.remote;
         double cpuDuty = Math.Clamp(telemetry.CpuFan.percent, 0, 100);
         double gpuDuty = Math.Clamp(telemetry.Gpu1Fan.percent, 0, 100);
 
         CpuTemp = cpuTemp;
         GpuTemp = gpuTemp;
         CpuTempText = Units.TemperatureWithUnit(cpuTemp, UseFahrenheit);
-        GpuTempText = Units.TemperatureWithUnit(gpuTemp, UseFahrenheit);
+        GpuTempText = gpuInactive ? "--" : Units.TemperatureWithUnit(gpuTemp, UseFahrenheit);
         CpuFanRpm = telemetry.CpuFan.rpm;
         GpuFanRpm = telemetry.Gpu1Fan.rpm;
         Gpu2FanRpm = telemetry.Gpu2Fan.rpm;
@@ -443,7 +451,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         };
 
         CpuTempHistory.Add(CpuTemp);
-        GpuTempHistory.Add(GpuTemp);
+        GpuTempHistory.Add((IsDedicatedGpuIdle || IsDedicatedGpuDisabled) ? null : GpuTemp);
         CpuDutyHistory.Add(CpuFanDuty);
         GpuDutyHistory.Add(GpuFanDuty);
         HistoryRevision++;

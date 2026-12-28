@@ -73,7 +73,14 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2" VerticalAlignment="Top">
-                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.DashboardGpuTemp, Mode=OneWay}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.DashboardGpuTemp, Mode=OneWay}" />
+                                    <Border
+                                        Style="{StaticResource StatusBadgeBorderStyle}"
+                                        Visibility="{x:Bind h:Ui.Vis(ViewModel.IsDedicatedGpuIdle), Mode=OneWay}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Loc.GpuStatusIdle, Mode=OneWay}" />
+                                    </Border>
+                                </StackPanel>
                                 <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind ViewModel.GpuModel, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -283,7 +290,7 @@
                     </Border>
 
                     <Border
-                        Opacity="{x:Bind h:Ui.DisabledOpacity(ViewModel.IsDedicatedGpuDisabled), Mode=OneWay}"
+                        Opacity="{x:Bind h:Ui.DisabledOpacity(ViewModel.IsDedicatedGpuMuted), Mode=OneWay}"
                         Style="{StaticResource CardStyle}"
                         ToolTipService.ToolTip="{x:Bind h:Ui.TooltipOrNull(ViewModel.DedicatedGpuName), Mode=OneWay}"
                         Visibility="{x:Bind h:Ui.Vis(ViewModel.HasDedicatedGpu), Mode=OneWay}">

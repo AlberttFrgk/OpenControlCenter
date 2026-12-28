@@ -1338,6 +1338,48 @@ namespace OpenControlCenter.Tests
         }
 
         [Fact]
+        public void GpuUsageMonitor_ParsesDevicePowerStatesAndResolvesIdleVsPowerSaver()
+        {
+            byte[] d0Buf = new byte[8];
+            BitConverter.TryWriteBytes(d0Buf.AsSpan(4, 4), 1);
+            byte[] d3Buf = new byte[8];
+            BitConverter.TryWriteBytes(d3Buf.AsSpan(4, 4), 4);
+
+            Assert.Equal(1, GpuUsageMonitor.ParsePowerDataDeviceState(d0Buf));
+            Assert.Equal(4, GpuUsageMonitor.ParsePowerDataDeviceState(d3Buf));
+            Assert.Equal(0, GpuUsageMonitor.ParsePowerDataDeviceState(new byte[4]));
+
+            Assert.False(GpuUsageMonitor.IsSleepingPowerState(0));
+            Assert.False(GpuUsageMonitor.IsSleepingPowerState(1));
+            Assert.True(GpuUsageMonitor.IsSleepingPowerState(2));
+            Assert.True(GpuUsageMonitor.IsSleepingPowerState(3));
+            Assert.True(GpuUsageMonitor.IsSleepingPowerState(4));
+            Assert.False(GpuUsageMonitor.IsSleepingPowerState(5));
+
+            var igpu = new GpuAdapterInfo("Intel(R) UHD Graphics", 0x8086, 128UL * 1024 * 1024, 0x1205BUL);
+            var dgpu = new GpuAdapterInfo("NVIDIA GeForce RTX 3050 6GB Laptop GPU", 0x10DE, 6002UL * 1024 * 1024, 0xB47F665UL);
+            var usage = new Dictionary<ulong, double> { [igpu.LuidKey] = 15.0, [dgpu.LuidKey] = 42.0 };
+
+            var sleeping = GpuUsageMonitor.ResolveGpuStatus(
+                new[] { igpu, dgpu }, usage,
+                gpuMuxSupported: false, gpuMuxDiscreteOnly: false,
+                nvidiaPresentHint: true, gpuModelHint: dgpu.Description,
+                powerSaverActive: false, dedicatedSleeping: true);
+            Assert.True(sleeping.IsDedicatedSleeping);
+            Assert.False(sleeping.IsDedicatedDisabled);
+            Assert.Equal(0.0, sleeping.DedicatedUsagePercent);
+            Assert.Equal(15.0, sleeping.IntegratedUsagePercent);
+
+            var powerSaver = GpuUsageMonitor.ResolveGpuStatus(
+                new[] { igpu, dgpu }, usage,
+                gpuMuxSupported: false, gpuMuxDiscreteOnly: false,
+                nvidiaPresentHint: true, gpuModelHint: dgpu.Description,
+                powerSaverActive: true, dedicatedSleeping: true);
+            Assert.True(powerSaver.IsDedicatedDisabled);
+            Assert.False(powerSaver.IsDedicatedSleeping);
+        }
+
+        [Fact]
         public void AcpiDriverTrust_VerifiesWindowsCatalogAndEmbeddedSignedDriversAndRejectsUnsigned()
         {
             string catalogSignedInbox = Path.Combine(Environment.SystemDirectory, @"drivers\acpi.sys");

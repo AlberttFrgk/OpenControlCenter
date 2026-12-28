@@ -20,7 +20,7 @@ public sealed partial class FansViewModel : ObservableObject, IDisposable
     private readonly LocService _loc;
     private readonly DispatcherQueue _dispatcher;
     private readonly VisibilityPollTimer _pollTimer;
-    private readonly AsyncRefreshCoordinator<bool, (FanSnapshot? Full, FanTelemetrySnapshot Telemetry, SystemInfoSnapshot? Info)> _refresher;
+    private readonly AsyncRefreshCoordinator<bool, (FanSnapshot? Full, FanTelemetrySnapshot Telemetry, SystemInfoSnapshot? Info, bool IsGpuIdle)> _refresher;
     private readonly Action<Fan.Mode> _onFanProfileChanged;
     private readonly Action _onHardwareStateChanged;
     private readonly Action _onLocChanged;
@@ -39,24 +39,25 @@ public sealed partial class FansViewModel : ObservableObject, IDisposable
         _dispatcher = dispatcher;
 
         _pollTimer = new VisibilityPollTimer(_dispatcher, TelemetryPollInterval, RefreshTelemetry);
-        _refresher = new AsyncRefreshCoordinator<bool, (FanSnapshot? Full, FanTelemetrySnapshot Telemetry, SystemInfoSnapshot? Info)>(
+        _refresher = new AsyncRefreshCoordinator<bool, (FanSnapshot? Full, FanTelemetrySnapshot Telemetry, SystemInfoSnapshot? Info, bool IsGpuIdle)>(
             _dispatcher,
             "FansViewModel.RequestRefresh",
             isActive: () => !_disposed,
             mergeState: static (a, b) => a || b,
             fetch: fullAttach =>
             {
+                bool gpuIdle = !_hardware.IsSimulated && GpuUsageMonitor.IsDedicatedGpuSleeping();
                 if (fullAttach)
                 {
                     FanSnapshot snap = _hardware.GetFanSnapshot();
                     FanTelemetrySnapshot telemetry = new(snap.CpuFan, snap.Gpu1Fan, snap.Gpu2Fan, snap.HasThirdFan);
                     SystemInfoSnapshot? info = !_brandingLoaded ? _hardware.GetSystemInfo() : null;
-                    return (snap, telemetry, info);
+                    return (snap, telemetry, info, gpuIdle);
                 }
 
-                return (null, _hardware.GetFanTelemetry(), null);
+                return (null, _hardware.GetFanTelemetry(), null, gpuIdle);
             },
-            apply: (fullAttach, data) => ApplyFanRefresh(data.Full, data.Telemetry, data.Info, fullAttach),
+            apply: (fullAttach, data) => ApplyFanRefresh(data.Full, data.Telemetry, data.Info, data.IsGpuIdle, fullAttach),
             isSimulated: () => _hardware.IsSimulated);
 
         _onFanProfileChanged = _ => _dispatcher.TryEnqueue(() => { if (_attached) Attach(); });
@@ -113,6 +114,8 @@ public sealed partial class FansViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double CpuTemp { get; set; }
     [ObservableProperty] public partial double GpuTemp { get; set; }
     [ObservableProperty] public partial double Gpu2Temp { get; set; }
+    [ObservableProperty] public partial double GpuLiveCurveTemp { get; set; } = double.NaN;
+    [ObservableProperty] public partial bool IsGpuIdle { get; set; }
     [ObservableProperty] public partial double CpuDuty { get; set; }
     [ObservableProperty] public partial double GpuDuty { get; set; }
     [ObservableProperty] public partial double Gpu2Duty { get; set; }
@@ -193,6 +196,7 @@ public sealed partial class FansViewModel : ObservableObject, IDisposable
         FanSnapshot? snap,
         FanTelemetrySnapshot telemetry,
         SystemInfoSnapshot? brandingInfo,
+        bool gpuIdle,
         bool fullAttach)
     {
         if (fullAttach && snap is not null)
@@ -230,7 +234,7 @@ public sealed partial class FansViewModel : ObservableObject, IDisposable
                     ApplyBranding(brandingInfo);
                 }
 
-                ApplyTelemetry(telemetry);
+                ApplyTelemetry(telemetry, gpuIdle);
             }
             finally
             {
@@ -239,15 +243,17 @@ public sealed partial class FansViewModel : ObservableObject, IDisposable
         }
         else
         {
-            ApplyTelemetry(telemetry);
+            ApplyTelemetry(telemetry, gpuIdle);
         }
     }
 
-    private void ApplyTelemetry(FanTelemetrySnapshot telemetry)
+    private void ApplyTelemetry(FanTelemetrySnapshot telemetry, bool gpuIdle)
     {
+        IsGpuIdle = gpuIdle;
         CpuTemp = telemetry.CpuFan.remote;
-        GpuTemp = telemetry.Gpu1Fan.remote;
-        Gpu2Temp = telemetry.Gpu2Fan.remote;
+        GpuTemp = gpuIdle ? 0 : telemetry.Gpu1Fan.remote;
+        Gpu2Temp = gpuIdle ? 0 : telemetry.Gpu2Fan.remote;
+        GpuLiveCurveTemp = gpuIdle ? double.NaN : telemetry.Gpu1Fan.remote;
         CpuFanRpm = telemetry.CpuFan.rpm;
         GpuFanRpm = telemetry.Gpu1Fan.rpm;
         Gpu2FanRpm = telemetry.Gpu2Fan.rpm;
@@ -256,8 +262,8 @@ public sealed partial class FansViewModel : ObservableObject, IDisposable
         Gpu2Duty = Math.Clamp(telemetry.Gpu2Fan.percent, 0, 100);
 
         CpuTempText = Units.TemperatureWithUnit(CpuTemp, UseFahrenheit);
-        GpuTempText = Units.TemperatureWithUnit(GpuTemp, UseFahrenheit);
-        Gpu2TempText = Units.TemperatureWithUnit(Gpu2Temp, UseFahrenheit);
+        GpuTempText = gpuIdle ? "--" : Units.TemperatureWithUnit(GpuTemp, UseFahrenheit);
+        Gpu2TempText = gpuIdle ? "--" : Units.TemperatureWithUnit(Gpu2Temp, UseFahrenheit);
         CpuFanRpmText = Units.RpmValue(CpuFanRpm);
         GpuFanRpmText = Units.RpmValue(GpuFanRpm);
         Gpu2FanRpmText = Units.RpmValue(Gpu2FanRpm);

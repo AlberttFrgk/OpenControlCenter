@@ -127,7 +127,14 @@
                         </Grid.ColumnDefinitions>
                         <cc:FanRotor Width="84" Height="84" VerticalAlignment="Center" Boost="{x:Bind ViewModel.GpuDuty, Mode=OneWay}" Rpm="{x:Bind ViewModel.GpuFanRpm, Mode=OneWay}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.FanGpu, Mode=OneWay}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Loc.FanGpu, Mode=OneWay}" />
+                                <Border
+                                    Style="{StaticResource StatusBadgeBorderStyle}"
+                                    Visibility="{x:Bind h:Ui.Vis(ViewModel.IsGpuIdle), Mode=OneWay}">
+                                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Loc.GpuStatusIdle, Mode=OneWay}" />
+                                </Border>
+                            </StackPanel>
                             <TextBlock
                                 Foreground="{x:Bind h:Ui.TempBrush(ViewModel.GpuTemp), Mode=OneWay}"
                                 Style="{StaticResource BigNumberStyle}"
@@ -240,7 +247,7 @@
                                 CurveBrush="{x:Bind ViewModel.GpuLogoBrush, Mode=OneWay}"
                                 IsEnabled="{x:Bind ViewModel.IsCustomSupported, Mode=OneWay}"
                                 LivePercent="{x:Bind ViewModel.GpuDuty, Mode=OneWay}"
-                                LiveTemperature="{x:Bind ViewModel.GpuTemp, Mode=OneWay}"
+                                LiveTemperature="{x:Bind ViewModel.GpuLiveCurveTemp, Mode=OneWay}"
                                 UseFahrenheit="{x:Bind ViewModel.UseFahrenheit, Mode=OneWay}" />
                         </Grid>
                     </Border>

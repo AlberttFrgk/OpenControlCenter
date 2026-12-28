@@ -1,7 +1,9 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace OpenControlCenter.Utility;
 
@@ -21,7 +23,8 @@ public readonly record struct GpuUsageSnapshot(
     bool HasDedicatedGpu,
     string DedicatedName,
     double DedicatedUsagePercent,
-    bool IsDedicatedDisabled);
+    bool IsDedicatedDisabled,
+    bool IsDedicatedSleeping = false);
 
 /// <summary>
 /// Samples per-GPU utilization percentages via DXGI adapter enumeration and native PDH
@@ -39,8 +42,21 @@ public sealed class GpuUsageMonitor : IDisposable
     private const uint PdhCstatusValidData = 0;
     private const uint PdhCstatusNewData = 1;
     private const int PdhMoreData = unchecked((int)0x800007D2);
+    private const uint DigcfPresent = 0x00000002;
+    private const uint SpdrpHardwareId = 0x00000001;
+    private const int PowerDeviceD1 = 2;
+    private const int PowerDeviceD3 = 4;
+    private static readonly long SleepProbeCacheTicks = TimeSpan.FromMilliseconds(500).Ticks;
 
     private static readonly Guid IidDxgiFactory1 = new("770aae78-f26f-4dba-a829-253c83d1b387");
+    private static readonly Guid GuidDevClassDisplay = new("4d36e968-e325-11ce-bfc1-08002be10318");
+    private static readonly DevPropKey DevPkeyDevicePowerData = new(
+        new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"),
+        32);
+
+    private static readonly object SleepProbeLock = new();
+    private static long _lastSleepProbeTicks;
+    private static bool _lastDedicatedSleeping;
 
     private readonly object _sync = new();
     private IntPtr _pdhQuery;
@@ -76,6 +92,7 @@ public sealed class GpuUsageMonitor : IDisposable
             }
 
             Dictionary<ulong, double> usageByLuid = SamplePdhEngineUsageByLuid();
+            bool dedicatedSleeping = !powerSaverActive && IsDedicatedGpuSleeping();
             GpuUsageSnapshot snapshot = ResolveGpuStatus(
                 _cachedAdapters,
                 usageByLuid,
@@ -83,13 +100,131 @@ public sealed class GpuUsageMonitor : IDisposable
                 gpuMuxDiscreteOnly,
                 nvidiaPresentHint || _everSawDedicated,
                 gpuModelHint,
-                powerSaverActive);
+                powerSaverActive,
+                dedicatedSleeping);
             if (snapshot.HasDedicatedGpu)
             {
                 _everSawDedicated = true;
             }
             return snapshot;
         }
+    }
+
+    /// <summary>
+    /// Checks whether the discrete GPU is currently in a Dx sleep state (D1–D3) via SetupAPI
+    /// <c>DEVPKEY_Device_PowerData</c> without waking the GPU.
+    /// </summary>
+    public static bool IsDedicatedGpuSleeping()
+    {
+        long now = Environment.TickCount64 * TimeSpan.TicksPerMillisecond;
+        lock (SleepProbeLock)
+        {
+            if (_lastSleepProbeTicks != 0 && (now - _lastSleepProbeTicks) < SleepProbeCacheTicks)
+            {
+                return _lastDedicatedSleeping;
+            }
+
+            bool sleeping = ProbeDedicatedGpuSleeping();
+            _lastDedicatedSleeping = sleeping;
+            _lastSleepProbeTicks = now;
+            return sleeping;
+        }
+    }
+
+    /// <summary>Parses <c>PD_MostRecentPowerState</c> from a <c>CM_POWER_DATA</c> buffer (offset 4).</summary>
+    public static int ParsePowerDataDeviceState(ReadOnlySpan<byte> powerData)
+    {
+        return powerData.Length >= 8 ? BinaryPrimitives.ReadInt32LittleEndian(powerData.Slice(4, 4)) : 0;
+    }
+
+    /// <summary>Returns true for runtime-suspended device power states D1–D3.</summary>
+    public static bool IsSleepingPowerState(int powerState)
+    {
+        return powerState is >= PowerDeviceD1 and <= PowerDeviceD3;
+    }
+
+    private static bool ProbeDedicatedGpuSleeping()
+    {
+        Guid displayClass = GuidDevClassDisplay;
+        IntPtr devInfoSet = SetupDiGetClassDevsW(ref displayClass, null, IntPtr.Zero, DigcfPresent);
+        if (devInfoSet == IntPtr.Zero || devInfoSet == new IntPtr(-1))
+        {
+            return false;
+        }
+
+        try
+        {
+            var devInfo = new SpDevInfoData { cbSize = (uint)Marshal.SizeOf<SpDevInfoData>() };
+            bool foundIntel = false;
+            int? nvidiaState = null;
+            int? otherNonIntelState = null;
+
+            for (uint i = 0; SetupDiEnumDeviceInfo(devInfoSet, i, ref devInfo); i++)
+            {
+                string hwId = ReadHardwareId(devInfoSet, ref devInfo);
+                if (string.IsNullOrEmpty(hwId) || hwId.IndexOf(@"PCI\VEN_", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    continue;
+                }
+
+                if (hwId.IndexOf("VEN_8086", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    foundIntel = true;
+                    continue;
+                }
+
+                int state = ReadDevicePowerState(devInfoSet, ref devInfo);
+                if (hwId.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    nvidiaState = state;
+                    break;
+                }
+
+                otherNonIntelState ??= state;
+            }
+
+            if (nvidiaState.HasValue)
+            {
+                return IsSleepingPowerState(nvidiaState.Value);
+            }
+
+            return foundIntel && otherNonIntelState.HasValue && IsSleepingPowerState(otherNonIntelState.Value);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log("GpuUsageMonitor.ProbeDedicatedGpuSleeping", ex);
+            return false;
+        }
+        finally
+        {
+            _ = SetupDiDestroyDeviceInfoList(devInfoSet);
+        }
+    }
+
+    private static string ReadHardwareId(IntPtr devInfoSet, ref SpDevInfoData devInfo)
+    {
+        byte[] buf = new byte[512];
+        if (!SetupDiGetDeviceRegistryPropertyW(devInfoSet, ref devInfo, SpdrpHardwareId, out _, buf, (uint)buf.Length, out uint required)
+            || required < 2)
+        {
+            return string.Empty;
+        }
+
+        int len = (int)Math.Min((uint)buf.Length, required);
+        return Encoding.Unicode.GetString(buf, 0, len);
+    }
+
+    private static int ReadDevicePowerState(IntPtr devInfoSet, ref SpDevInfoData devInfo)
+    {
+        DevPropKey key = DevPkeyDevicePowerData;
+        byte[] buf = new byte[64];
+        if (!SetupDiGetDevicePropertyW(devInfoSet, ref devInfo, ref key, out _, buf, (uint)buf.Length, out uint required, 0)
+            || required < 8)
+        {
+            return 0;
+        }
+
+        return ParsePowerDataDeviceState(buf.AsSpan(0, (int)Math.Min((uint)buf.Length, required)));
     }
 
     /// <summary>Splits DXGI hardware adapters into at most one Integrated and one Dedicated GPU.</summary>
@@ -176,7 +311,8 @@ public sealed class GpuUsageMonitor : IDisposable
         bool gpuMuxDiscreteOnly,
         bool nvidiaPresentHint,
         string gpuModelHint,
-        bool powerSaverActive = false)
+        bool powerSaverActive = false,
+        bool dedicatedSleeping = false)
     {
         (GpuAdapterInfo? integrated, GpuAdapterInfo? dedicated) = ClassifyAdapters(adapters);
 
@@ -186,6 +322,7 @@ public sealed class GpuUsageMonitor : IDisposable
             || (powerSaverActive && !string.IsNullOrWhiteSpace(gpuModelHint));
         bool isIntegratedDisabled = muxEnabled;
         bool isDedicatedDisabled = powerSaverActive;
+        bool isDedicatedSleeping = hasDedicated && !isDedicatedDisabled && dedicatedSleeping;
         bool hasIntegrated = integrated is not null || muxEnabled || powerSaverActive;
 
         double integratedUsage = 0.0;
@@ -198,6 +335,7 @@ public sealed class GpuUsageMonitor : IDisposable
 
         double dedicatedUsage = 0.0;
         if (!isDedicatedDisabled
+            && !isDedicatedSleeping
             && dedicated is not null
             && usageByLuid.TryGetValue(dedicated.LuidKey, out double dVal))
         {
@@ -215,7 +353,8 @@ public sealed class GpuUsageMonitor : IDisposable
             HasDedicatedGpu: hasDedicated,
             DedicatedName: dedicatedName,
             DedicatedUsagePercent: dedicatedUsage,
-            IsDedicatedDisabled: isDedicatedDisabled);
+            IsDedicatedDisabled: isDedicatedDisabled,
+            IsDedicatedSleeping: isDedicatedSleeping);
     }
 
     /// <summary>
@@ -535,6 +674,74 @@ public sealed class GpuUsageMonitor : IDisposable
         public IntPtr SzName;
         public PdhFmtCounterValue FmtValue;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SpDevInfoData
+    {
+        public uint cbSize;
+        public Guid ClassGuid;
+        public uint DevInst;
+        public IntPtr Reserved;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DevPropKey
+    {
+        public Guid FmtId;
+        public uint Pid;
+
+        public DevPropKey(Guid fmtId, uint pid)
+        {
+            FmtId = fmtId;
+            Pid = pid;
+        }
+    }
+
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern IntPtr SetupDiGetClassDevsW(
+        ref Guid ClassGuid,
+        string? Enumerator,
+        IntPtr hwndParent,
+        uint Flags);
+
+    [DllImport("setupapi.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetupDiEnumDeviceInfo(
+        IntPtr DeviceInfoSet,
+        uint MemberIndex,
+        ref SpDevInfoData DeviceInfoData);
+
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetupDiGetDeviceRegistryPropertyW(
+        IntPtr DeviceInfoSet,
+        ref SpDevInfoData DeviceInfoData,
+        uint Property,
+        out uint PropertyRegDataType,
+        byte[] PropertyBuffer,
+        uint PropertyBufferSize,
+        out uint RequiredSize);
+
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetupDiGetDevicePropertyW(
+        IntPtr DeviceInfoSet,
+        ref SpDevInfoData DeviceInfoData,
+        ref DevPropKey PropertyKey,
+        out uint PropertyType,
+        byte[] PropertyBuffer,
+        uint PropertyBufferSize,
+        out uint RequiredSize,
+        uint Flags);
+
+    [DllImport("setupapi.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetupDiDestroyDeviceInfoList(IntPtr DeviceInfoSet);
 
     [DllImport("dxgi.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
